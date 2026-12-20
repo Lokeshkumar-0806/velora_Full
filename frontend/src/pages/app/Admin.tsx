@@ -1,8 +1,10 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
-import { apiGet, apiPatch, errorMessage } from "@/lib/api";
-import { useMe } from "@/lib/hooks";
+import { apiGet, apiPatch, apiPost, errorMessage } from "@/lib/api";
+import { newRequestId, useMe } from "@/lib/hooks";
 import type { Ok } from "@/lib/types";
 
 interface ProvStat { configured: boolean; used_today: number; daily_limit: number; exhausted: boolean }
@@ -18,6 +20,49 @@ interface Analytics {
   free_usage_protection: { groq: ProvStat; cloudflare: ProvStat; rule: string };
 }
 interface UsersRes { users: { user_id: string; email: string; name: string; role: string; credits: number }[]; roles: string[] }
+
+function AddCredits({ user }: { user: UsersRes["users"][number] }) {
+  const qc = useQueryClient();
+  const [amount, setAmount] = useState("10");
+  const [requestId, setRequestId] = useState("");
+  const count = Number(amount);
+  const grant = useMutation({
+    mutationFn: () => apiPost<{ credits: number; replayed: boolean }>(
+      `/users/${encodeURIComponent(user.user_id)}/credits`, { amount: count, request_id: requestId }),
+    onSuccess: async ({ credits, replayed }) => {
+      toast.success(`${replayed ? "Already applied" : "Credits added"}. ${user.email} now has ${credits} credits.`);
+      setRequestId("");
+      await Promise.all(["admin-users", "me", "dashboard"].map(key => qc.invalidateQueries({ queryKey: [key] })));
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+  if (!requestId) return (
+    <Button size="sm" disabled={grant.isPending} onClick={() => { setAmount("10"); setRequestId(newRequestId()); }}>
+      Add credits
+    </Button>
+  );
+  return (
+    <form className="w-full rounded-xl bg-[#F7F5FF] p-4" onSubmit={e => {
+      e.preventDefault();
+      if (!grant.isPending && Number.isSafeInteger(count) && count > 0) grant.mutate();
+    }}>
+      <label className="flex flex-wrap items-center gap-3 font-medium">
+        Credits to add for {user.email}
+        <input type="number" min="1" max="1000000" step="1" required autoFocus
+          className="w-32 rounded-lg border bg-white px-3 py-2" value={amount}
+          disabled={grant.isPending} onChange={e => {
+            setAmount(e.target.value);
+            setRequestId(newRequestId());
+          }} />
+      </label>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <span className="mr-auto">Balance after grant <b>{user.credits} → {Number.isSafeInteger(count) && count > 0 && count <= 1000000 ? user.credits + count : "—"}</b></span>
+        <Button type="button" variant="outline" size="sm" disabled={grant.isPending} onClick={() => setRequestId("")}>Cancel</Button>
+        <Button type="submit" size="sm" disabled={grant.isPending}>{grant.isPending ? "Adding…" : "Confirm grant"}</Button>
+      </div>
+    </form>
+  );
+}
 
 export default function Admin() {
   const { data: me } = useMe();
@@ -71,10 +116,11 @@ export default function Admin() {
         <h2 className="mb-3 font-heading font-bold">Users</h2>
         {users.data?.users.map((u) => (
           <div key={u.user_id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] py-2 text-sm last:border-0" data-testid={`admin-user-${u.user_id}`}>
-            <span>{u.name} · <span className="text-[#64748B]">{u.email}</span> · {u.credits} credits</span>
+            <span className="mr-auto">{u.name} · <span className="text-[#64748B]">{u.email}</span> · {u.credits} credits</span>
             <select value={u.role} onChange={(e) => role.mutate({ id: u.user_id, role: e.target.value })} className="h-8 rounded-lg border border-[#E5E7EB] px-2" data-testid="admin-user-role">
               {users.data.roles.map((r) => <option key={r}>{r}</option>)}
             </select>
+            <AddCredits user={u} />
           </div>
         ))}
       </section>

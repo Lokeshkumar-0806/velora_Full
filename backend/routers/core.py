@@ -6,9 +6,9 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 
 from lib import engine, providers
-from lib.db import db
+from lib.db import client, db
 from lib.members import IN_ENV, RANK, ROLES, current_member, require_role
-from models.schemas import ContactCreate, FeedbackCreate, Ok, RoleUpdate
+from models.schemas import ContactCreate, CreditGrant, FeedbackCreate, Ok, RoleUpdate
 
 router = APIRouter()
 
@@ -50,7 +50,7 @@ async def contact(body: ContactCreate):
 
 @router.get("/credits/history", response_model=list[dict])
 async def credit_history(member: dict = Depends(current_member)):
-    return await db.credit_transactions.find({"user_id": member["user_id"]}, {"_id": 0, "user_id": 0}).sort("at", -1).to_list(100)
+    return await db.credit_transactions.find({"user_id": member["user_id"]}, {"_id": 0, "user_id": 0, "granted_by": 0}).sort("at", -1).to_list(100)
 
 
 # ---------------------------------------------------------------- admin
@@ -113,3 +113,36 @@ async def set_role(user_id: str, body: RoleUpdate, admin: dict = Depends(require
         raise HTTPException(status_code=422, detail="At least one admin is required")
     await db.users.update_one({"user_id": user_id}, {"$set": {"role": body.role}})
     return Ok(id=user_id)
+
+
+@router.post("/users/{user_id}/credits")
+async def grant_credits(user_id: str, body: CreditGrant, admin: dict = Depends(require_role("admin"))):
+    """Apply the balance change and its audit entry together, once per submission."""
+    key = f"grant:{admin['user_id']}:{body.request_id}"
+    target = {"user_id": user_id, **IN_ENV}
+
+    async def apply(session):
+        previous = await db.credit_transactions.find_one({"_id": key}, session=session)
+        if previous:
+            if previous["user_id"] != user_id or previous["delta"] != body.amount:
+                raise HTTPException(409, "This credit request was already used.")
+            member = await db.users.find_one(target, {"credits": 1}, session=session)
+            if not member:
+                raise HTTPException(404, "User not found")
+            return {"credits": member["credits"], "replayed": True}
+
+        member = await db.users.find_one_and_update(
+            target, {"$inc": {"credits": body.amount}}, projection={"credits": 1},
+            return_document=True, session=session,
+        )
+        if not member:
+            raise HTTPException(404, "User not found")
+        await db.credit_transactions.insert_one({
+            "_id": key, "user_id": user_id, "delta": body.amount,
+            "reason": "Admin credit grant", "granted_by": admin["user_id"],
+            "at": datetime.now(timezone.utc),
+        }, session=session)
+        return {"credits": member["credits"], "replayed": False}
+
+    async with await client.start_session() as session:
+        return await session.with_transaction(apply)

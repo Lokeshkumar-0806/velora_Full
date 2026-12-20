@@ -259,3 +259,9 @@ class Ok(BaseModel):
 
 class RoleUpdate(BaseModel):
     role: str
+
+
+class CreditGrant(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount: int = Field(strict=True, ge=1, le=1_000_000)
+    request_id: str = Field(pattern=r"^[a-zA-Z0-9.-]{8,80}$")
