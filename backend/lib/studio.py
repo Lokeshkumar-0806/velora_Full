@@ -32,6 +32,8 @@ def bg_prompt(params: dict) -> str:
     s = engine.STYLES.get(params.get("style"), engine.STYLES["white-studio"])
     parts = [s["prompt"]]
     interp = params.get("interpreted") or {}
+    if params.get("style") in ("clean-minimal", "white-studio"):
+        parts = ["seamless white infinity cove, subtly shaded matte floor, diffused light"]
     if params.get("prompt"):
         parts.insert(0, params["prompt"])
     if interp.get("requested_colors") or params.get("background_color"):
@@ -55,19 +57,32 @@ async def render_image(user: dict, product: dict, *, kind: str, fmt: str, size: 
     if bg_file_id:
         bg_img = await load_image(bg_file_id)
         if bg_img is not None:
-            report.update(provider="cloudflare (reused background)", model=providers.FLUX_SCHNELL, ai_used=True)
+            report.update(provider="cloudflare (reused background)", model=providers.FLUX2_KLEIN if mode == "ai_edit" else providers.FLUX_SCHNELL, ai_used=True)
             report["notes"].append("Reused previously generated AI background (no new AI request).")
     elif mode in ("ai_background", "ai_edit") and kind in IMAGE_KINDS:
-        if mode == "ai_background":
+        # Both providers receive only a scene description or an empty template.
+        # The original cutout is added exactly once, after all generative steps.
+        if mode == "ai_edit":
+            style = params.get("style")
+            if style not in engine.STYLES:
+                style = "white-studio"
+            with Image.open(engine.ROOT / "scenes" / f"{style}.jpg") as scene:
+                ref = engine.encode(scene.convert("RGB"), "png")[0]
+            scale = min(1, 1024 / max(size))
+            w2, h2 = (max(16, int(side * scale) // 16 * 16) for side in size)
+            raw, o = await providers.flux_edit(bg_prompt(params), ref, w2, h2, user_id=uid, consent=consent)
+        else:
             raw, o = await providers.flux_background(bg_prompt(params), seed, user_id=uid, consent=consent)
-            report["calls"].append(o.as_dict())
-            if raw:
-                bg_img = Image.open(io.BytesIO(raw)).convert("RGB")
-                bg_file_id = await files.save(uid, raw, "image/jpeg", "background")
-                report.update(provider="cloudflare + local compositing", model=providers.FLUX_SCHNELL, ai_used=True)
-            else:
-                report["notes"].append(f"AI background unavailable ({o.skipped or o.error}); used local engine fallback.")
-                report["fallback"] = True
+        report["calls"].append(o.as_dict())
+        if raw:
+            with Image.open(io.BytesIO(raw)) as generated:
+                bg_img = await asyncio.to_thread(engine.studio_backdrop, generated.convert("RGB"), params)
+            encoded, mime = await asyncio.to_thread(engine.encode, bg_img, "png")
+            bg_file_id = await files.save(uid, encoded, mime, "background")
+            report.update(provider="cloudflare + local compositing", model=o.model, ai_used=True)
+        else:
+            report["notes"].append("AI scene unavailable. Used the studio template with your original product.")
+            report["fallback"] = True
 
     is_ad = kind in ("ad", "banner", "social")
     logo = await load_image(texts["logo_file_id"]) if texts.get("logo_file_id") else None
@@ -80,32 +95,7 @@ async def render_image(user: dict, product: dict, *, kind: str, fmt: str, size: 
             return engine.render_ad(cutout, params, size, t, bg_img), None
         return engine.compose_scene(cutout, params, size, bg_img)
 
-    img, placed = await asyncio.to_thread(_render)
-    if mode == "ai_edit" and kind == "photo" and not bg_file_id:
-        small = img.copy()
-        small.thumbnail((508, 508))
-        ref = engine.encode(small, "png")[0]
-        w2, h2 = (size[0] // 16 * 16 if size[0] <= 1024 else 1024), (size[1] // 16 * 16 if size[1] <= 1024 else 1024)
-        if size[0] > 1024 or size[1] > 1024:
-            r = 1024 / max(size)
-            w2, h2 = int(size[0] * r) // 16 * 16, int(size[1] * r) // 16 * 16
-        prompt = params.get("prompt") or engine.STYLES.get(params["style"], {}).get("prompt", "studio")
-        raw, o = await providers.flux_edit(f"Professional product photograph, {prompt}", ref, w2, h2, user_id=uid, consent=consent)
-        report["calls"].append(o.as_dict())
-        if raw:
-            edited = Image.open(io.BytesIO(raw)).convert("RGB")
-            score = await asyncio.to_thread(engine.identity_score, cutout, edited, placed, size)
-            report["identity_score"] = round(score, 3)
-            if score >= 0.62:
-                report["original_composite_file_id"] = await files.save(uid, engine.encode(img, "jpeg")[0], "image/jpeg", "composite")
-                img = edited.resize(size, Image.LANCZOS)
-                report.update(provider="cloudflare", model=providers.FLUX2_KLEIN, ai_used=True)
-            else:
-                report["notes"].append(f"AI edit changed the product (identity score {score:.2f}); kept original-product compositing.")
-                report["fallback"] = True
-        else:
-            report["notes"].append(f"AI edit unavailable ({o.skipped or o.error}); used local engine fallback.")
-            report["fallback"] = True
+    img, _ = await asyncio.to_thread(_render)
     data, mime = engine.encode(img, out_format)
     fid = await files.save(uid, data, mime, kind)
     return {"file_id": fid, "mime": mime, "width": size[0], "height": size[1], "bg_file_id": bg_file_id, "seed": seed, "provider": report}

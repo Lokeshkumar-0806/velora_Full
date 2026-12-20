@@ -200,13 +200,14 @@ NEGATIVE = "clean empty surface in the centre, plain uncluttered backdrop, minim
 
 
 async def flux_background(prompt: str, seed: int, *, user_id, consent) -> tuple[bytes | None, Outcome]:
-    full = f"Professional product photography background scene: {prompt}. Photorealistic, high detail, soft studio lighting, {NEGATIVE}."
+    full = f"Wide view of an entirely vacant photography studio set. {prompt}. Photorealistic, high detail, soft studio lighting, {NEGATIVE}."
     return await _cf(FLUX_SCHNELL, json_body={"prompt": full[:2000], "steps": 6}, user_id=user_id, consent=consent, purpose="background")
 
 
 async def flux_edit(prompt: str, reference_png: bytes, width: int, height: int, *, user_id, consent) -> tuple[bytes | None, Outcome]:
-    full = (f"{prompt}. Keep the product exactly identical: same shape, packaging, label, logo, text and colours. "
-            "Only improve the environment, lighting and shadows. No added text or watermark.")
+    full = (f"Restyle the empty backdrop in this reference. {prompt}. Preserve the empty space, "
+            "enhance directional light and architectural shadows, leave the floor completely clear. "
+            "Only the environment, with no objects, lettering or watermark.")
     files = {"input_image_0": ("reference.png", reference_png, "image/png")}
     data = {"prompt": full[:2000], "width": str(width), "height": str(height)}
     return await _cf(FLUX2_KLEIN, data=data, files=files, user_id=user_id, consent=consent, purpose="edit")

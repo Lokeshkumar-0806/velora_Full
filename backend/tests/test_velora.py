@@ -239,3 +239,14 @@ def test_studio_uses_preview_scene(style):
     result, box = engine.compose_scene(cutout, params, (315, 315))
     with Image.open(engine.ROOT / "scenes" / f"{style}.jpg") as scene:
         assert result.getpixel((10, 10)) == scene.getpixel((10, 10))
+
+
+@pytest.mark.parametrize("direction", ["left", "right", "front"])
+def test_studio_protects_nearly_opaque_label(direction):
+    package = Image.new("RGBA", (120, 120), (10, 60, 20, 253))
+    package.paste((225, 175, 35, 252), (20, 40, 100, 80))
+    params = engine.build_params("clean-minimal", {"light_direction": direction, "light_intensity": 1.5})
+    for color in ("white", "black"):
+        photo, box = engine.compose_scene(package, params, (300, 300), Image.new("RGB", (300, 300), color))
+        actual = photo.crop(box)
+        assert actual.tobytes() == package.resize(actual.size, Image.LANCZOS).convert("RGB").tobytes()

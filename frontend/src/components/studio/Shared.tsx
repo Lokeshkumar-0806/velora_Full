@@ -37,7 +37,7 @@ export function ProviderBadge({ report }: { report?: ProviderReport }) {
   const isGroq = p.startsWith("groq");
   const cls = isCf ? "bg-orange-50 text-orange-700 border-orange-200" : isGroq ? "bg-red-50 text-red-700 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
   const Icon = isCf ? Cloud : isGroq ? Sparkles : Cpu;
-  const label = isCf ? (p.includes("compositing") || p.includes("reused") ? "AI background" : "AI edit") : isGroq ? "AI copy" : "Studio";
+  const label = isCf ? (report.mode !== "ai_edit" ? "AI background" : "AI edit") : isGroq ? "AI copy" : "Studio";
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold", cls)} data-testid="provider-badge">
       <Icon className="h-3 w-3" />{label}{report.fallback ? " · fallback" : ""}
@@ -105,7 +105,7 @@ export function StylePicker({ value, onChange, suggested = [] }: { value: string
 export const MODES: { key: Mode; title: string; desc: string }[] = [
   { key: "quick", title: "Quick Studio", desc: "Use the pictured backdrop and keep your original product." },
   { key: "ai_background", title: "AI Background", desc: "Create a new scene inspired by this style. Keep the product unchanged." },
-  { key: "ai_edit", title: "AI Product Edit", desc: "Blend the product into a new scene. Small details may vary." },
+  { key: "ai_edit", title: "AI Product Edit", desc: "Restyle the template lighting and background while preserving your product and label." },
 ];
 
 export function ModePicker({ value, onChange, aiAllowed, exclude = [] }: { value: Mode; onChange: (m: Mode) => void; aiAllowed: boolean; exclude?: Mode[] }) {

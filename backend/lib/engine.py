@@ -362,6 +362,21 @@ def _draw_props(canvas: Image.Image, props: list[str], floor_y: int, colors: lis
     canvas.alpha_composite(layer)
 
 
+def studio_backdrop(image: Image.Image, params: dict) -> Image.Image:
+    """For seamless sets, retain broad light and colour without discrete generated props."""
+    if params.get("style") not in ("clean-minimal", "white-studio") and (params.get("interpreted") or {}).get("props") != []:
+        return image
+    # Median tiles discard small objects. Smooth interpolation removes hard outlines.
+    samples = np.asarray(image.resize((240, 240), Image.LANCZOS))
+    tiles = samples.reshape(12, 20, 12, 20, 3)
+    light = np.median(tiles, axis=(1, 3)).astype(np.uint8)
+    backdrop = Image.fromarray(light).resize(image.size, Image.BICUBIC)
+    if params.get("background_color"):
+        tint = Image.new("RGB", image.size, params["background_color"])
+        backdrop = Image.blend(backdrop, tint, 0.38)
+    return backdrop
+
+
 def compose_scene(cutout: Image.Image, params: dict, size: tuple[int, int], bg_image: Image.Image | None = None,
                   product_box: tuple[float, float, float, float] | None = None) -> tuple[Image.Image, tuple[int, int, int, int]]:
     """Path A renderer. Returns the RGB image and the product's placed bbox.
@@ -402,21 +417,20 @@ def compose_scene(cutout: Image.Image, params: dict, size: tuple[int, int], bg_i
     scale = min(target_h / cutout.height, rw * 0.86 / cutout.width)
     pw, ph = max(1, int(cutout.width * scale)), max(1, int(cutout.height * scale))
     prod = cutout.resize((pw, ph), Image.LANCZOS)
+    # Some PNG exports encode solid labels at 98–99% opacity. Preserve genuine
+    # translucency and antialiased edges, but keep solid ink independent of the set.
+    prod.putalpha(prod.getchannel("A").point(lambda a: 255 if a >= 250 else a))
 
-    # lighting adjustments on the product only (colours/labels preserved: mild global tone, no hue shift)
-    li = float(params.get("light_intensity", 1.0))
-    if abs(li - 1.0) > 0.01:
-        rgb = ImageEnhance.Brightness(prod.convert("RGB")).enhance(0.9 + 0.1 * li)
-        rgb.putalpha(prod.getchannel("A"))
-        prod = rgb
+    # Light the surroundings, never recolour the uploaded packaging or text.
     ld = params.get("light_direction", "front")
+    li = float(params.get("light_intensity", 1.0))
+    if li != 1:
+        canvas = ImageEnhance.Brightness(canvas).enhance(1 + .2 * (li - 1))
     if ld in ("left", "right"):
-        grad = _gradient((pw, ph), "#FFFFFF", "#000000", vertical=False).convert("L")
+        grad = _gradient((w, h), "#FFFFFF", "#000000", vertical=False).convert("L")
         if ld == "right":
             grad = ImageOps.mirror(grad)
-        hl = Image.new("RGBA", (pw, ph), (255, 255, 255, 0))
-        hl.putalpha(ImageChops.multiply(grad.point(lambda v: int(v * 0.16)), prod.getchannel("A")))
-        prod = Image.alpha_composite(prod, hl)
+        canvas = Image.composite(ImageEnhance.Brightness(canvas).enhance(1.09), canvas, grad)
 
     pos = params.get("position", "center")
     cx = bx0 * w + rw * {"left": 0.3, "right": 0.7}.get(pos, 0.5) + float(params.get("offset_x", 0)) / 100 * w
@@ -444,18 +458,15 @@ def compose_scene(cutout: Image.Image, params: dict, size: tuple[int, int], bg_i
         sd.ellipse([x + (bl + br) / 2 - ew / 2, ey - ph * 0.025, x + (bl + br) / 2 + ew / 2, ey + ph * 0.025], fill=int(255 * min(1, shadow_k * 1.1)))
         sh = sh.filter(ImageFilter.GaussianBlur(max(2, ph * 0.02)))
         if ld in ("left", "right") and not params.get("float"):
-            # directional cast shadow: silhouette sheared away from the light
-            sil = prod.getchannel("A").point(lambda v: int(v * shadow_k * 0.45))
-            sil = sil.resize((pw, max(1, int(ph * 0.35))))
-            sil = ImageOps.flip(sil)
-            shear = {"left": 0.9, "right": -0.9, "front": 0.0, "top": 0.0}[ld]
-            sw = pw + int(abs(shear) * sil.height)
-            sil = sil.transform((sw, sil.height), Image.AFFINE, (1, shear, -shear * sil.height if shear > 0 else 0, 0, 1, 0), Image.BICUBIC)
-            sil = sil.filter(ImageFilter.GaussianBlur(max(3, ph * 0.03)))
-            ox = x - (sw - pw if shear > 0 else 0) if shear < 0 else x
-            tmp = Image.new("L", (w, h), 0)
-            tmp.paste(sil, (int(ox if shear <= 0 else x), y + ph - 2))
-            sh = ImageChops.lighter(sh, tmp)
+            # Anchor the cast shadow to the contact patch and taper it away from the light.
+            direction = 1 if ld == "left" else -1
+            cast = Image.new("L", (w, h))
+            cx_shadow = x + (bl + br) / 2 + direction * min(ph * .11, base_w * .3)
+            radius = min(pw * .53, base_w * .65)
+            ImageDraw.Draw(cast).ellipse(
+                (cx_shadow - radius, ey - ph * .025, cx_shadow + radius, ey + ph * .085),
+                fill=int(255 * shadow_k * .55))
+            sh = ImageChops.lighter(sh, cast.filter(ImageFilter.GaussianBlur(max(3, ph * .04))))
         shadow_col = (0, 0, 0) if not dark else (0, 0, 0)
         canvas.alpha_composite(Image.merge("RGBA", [Image.new("L", (w, h), c) for c in shadow_col] + [sh]))
 
