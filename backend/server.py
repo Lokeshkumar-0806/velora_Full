@@ -42,10 +42,16 @@ api_router.include_router(core.router)
 api_router.include_router(products.router)
 api_router.include_router(studio.router)
 
+@api_router.get("/health")
+async def health():
+    await asyncio.wait_for(db.command("ping"), timeout=5)
+    return {"status": "ok"}
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=[url.strip().rstrip("/") for url in os.getenv("CORS_ORIGINS", "http://localhost:3001").split(",")],
     allow_methods=["*"],
     allow_headers=["*"],
 )

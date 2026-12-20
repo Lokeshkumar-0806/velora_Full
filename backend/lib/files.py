@@ -21,7 +21,8 @@ def sign(file_id: str, ttl: int = 6 * 3600) -> str:
     exp = int(time.time()) + ttl
     exp -= exp % 600  # stable URLs within a 10-minute bucket so browsers can cache
     sig = hmac.new(_secret(), f"{file_id}:{exp}".encode(), hashlib.sha256).hexdigest()[:32]
-    return f"/api/files/{file_id}?e={exp}&s={sig}"
+    origin = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+    return f"{origin}/api/files/{file_id}?e={exp}&s={sig}"
 
 
 def verify(file_id: str, exp: int, sig: str) -> bool:

@@ -1,3 +1,4 @@
+import { API_ORIGIN } from "@/lib/api";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { getApps, initializeApp } from "firebase/app";
@@ -14,7 +15,7 @@ export default function FirebaseAuthProvider({ children }: { children: ReactNode
     let active = true;
     let unsubscribe: (() => void) | undefined;
     async function connect() {
-      const response = await fetch("/api/firebase/config", {cache: "no-store"});
+      const response = await fetch(API_ORIGIN + "/api/firebase/config", {cache: "no-store"});
       const config = await response.json();
       if (!active) return;
       if (!config.projectId) throw new Error("Firebase setup required");

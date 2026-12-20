@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import threading
 import math
 import os
 import re
@@ -50,6 +51,9 @@ def validate_image(data: bytes) -> Image.Image:
         raise ImageValidationError("Image is too small (minimum 64px)")
     if w > MAX_SIDE or h > MAX_SIDE or w * h > MAX_PIXELS:
         raise ImageValidationError("Image pixel dimensions are too large")
+    if os.getenv("VELORA_LOW_MEMORY") == "1":
+        img.draft("RGB", (1600, 1600))
+        img.thumbnail((1600, 1600))
     img = ImageOps.exif_transpose(img)
     img.load()
     return img
@@ -66,6 +70,32 @@ def _rembg_session():
 
         _session = new_session(os.environ.get("REMBG_MODEL", "silueta"))
     return _session
+
+
+_mask_lock = threading.Lock()
+
+
+def _compact_mask(img: Image.Image) -> Image.Image:
+    """Run the bundled Silueta network without importing the full matting stack."""
+    import onnxruntime as ort
+    global _session
+    with _mask_lock:
+        if _session is None:
+            options = ort.SessionOptions()
+            options.intra_op_num_threads = 1
+            options.inter_op_num_threads = 1
+            options.enable_cpu_mem_arena = False
+            options.enable_mem_pattern = False
+            path = ROOT / "models_onnx" / "models" / "silueta" / "silueta.onnx"
+            _session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+        x = np.asarray(img.convert("RGB").resize((320, 320), Image.LANCZOS), dtype=np.float32)
+        x /= max(float(x.max()), 1)
+        x -= (0.485, 0.456, 0.406)
+        x /= (0.229, 0.224, 0.225)
+        tensor = x.transpose(2, 0, 1)[None]
+        pred = _session.run([_session.get_outputs()[0].name], {_session.get_inputs()[0].name: tensor})[0][0, 0]
+        mask = (pred - pred.min()) * (255 / max(float(np.ptp(pred)), 1e-8))
+        return Image.fromarray(mask.clip(0, 255).astype(np.uint8)).resize(img.size, Image.LANCZOS)
 
 
 def has_real_alpha(img: Image.Image) -> bool:
@@ -113,14 +143,16 @@ def remove_background(img: Image.Image) -> Image.Image:
     if has_real_alpha(img):
         alpha = np.array(rgba)[:, :, 3]
     else:
-        from rembg import remove
-
         work = rgba
         scale = 1.0
         if max(rgba.size) > 1600:
             scale = 1600 / max(rgba.size)
             work = rgba.resize((int(rgba.width * scale), int(rgba.height * scale)), Image.LANCZOS)
-        mask = remove(work.convert("RGB"), session=_rembg_session(), only_mask=True)
+        if os.getenv("VELORA_LOW_MEMORY") == "1":
+            mask = _compact_mask(work)
+        else:
+            from rembg import remove
+            mask = remove(work.convert("RGB"), session=_rembg_session(), only_mask=True)
         mask = mask.resize(rgba.size, Image.LANCZOS) if scale != 1.0 else mask
         raw_alpha = np.array(mask.convert("L"))
         # uniform studio backdrops: drop low-confidence pixels that match the backdrop colour

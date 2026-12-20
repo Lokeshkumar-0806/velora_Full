@@ -52,3 +52,16 @@ Run npm run build from frontend. From backend with the virtual environment activ
 ## Scope
 
 This source snapshot excludes database contents, credentials, installed packages and the original Git history. The gallery uses illustrative samples. Paid membership and payment processing are not implemented. Publishing to GitHub does not deploy the app.
+
+## Free personal test deployment
+
+Use a personal, non-commercial project on Vercel Hobby. Check your MongoDB and Firebase plans separately. The Render Blueprint leaves external AI keys unset to avoid paid inference. Use fresh credentials and a dedicated beta database. Never commit secrets.
+
+1. Import this GitHub repo in Vercel. Select **frontend** as the root directory and Vite as the framework. The included vercel.json handles browser refreshes. Copy the stable production HTTPS origin.
+2. In the Firebase console, enable Google sign-in and add only the Vercel hostname under Authentication → Settings → Authorized domains.
+3. In Render, select **New → Blueprint** and this repository on main. Confirm the web service plan is **Free**. Enter CORS_ORIGINS as the exact Vercel origin with https:// and no path. Set ADMIN_EMAIL to the verified admin address, set the four Firebase web configuration fields, and use a fresh MONGO_URL with read/write access to velora_beta. Render creates its own file-signing secret.
+4. Allow the Render service's outbound IP ranges in Atlas Network Access. Check the service URL at /api/health for a successful database ping.
+5. Set VITE_API_ORIGIN in the Vercel project's Production environment to the actual Render HTTPS origin without /api. Redeploy the frontend. Never put a secret in a VITE_ variable.
+6. Check Google login, dashboard, transparent PNG upload and Quick Studio. Use the production hostname when testing. Generated files are served by Render. After inactivity allow time for a cold start.
+
+The free backend uses one worker and the bundled Silueta network. It downsizes large inputs to a maximum side of 1600 px. Start with a single square render and monitor memory before allowing concurrent jobs. If the service runs out of free capacity, pause testing instead of enabling paid resources.

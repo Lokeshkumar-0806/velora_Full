@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: velora-full-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --only-binary=:all: -r requirements-render.txt
+    startCommand: python -m uvicorn server:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: APP_ENV
+        value: preview
+      - key: VELORA_LOW_MEMORY
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: FILE_SIGNING_SECRET
+        generateValue: true
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        value: velora_beta
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_API_KEY
+        sync: false
+      - key: FIREBASE_APP_ID
+        sync: false
+      - key: FIREBASE_AUTH_DOMAIN
+        sync: false
