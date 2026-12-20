@@ -109,7 +109,7 @@ export default function CampaignBuilder({ custom = false }: { custom?: boolean }
           <Panel title="Product" step={1}><ProductPicker value={d.product_id ?? null} onChange={(p) => setD({ ...d, product_id: p.id, title: `${p.name} — Custom campaign` })} /></Panel>
           <div className="space-y-6">
             <Panel title="Choose quantities" step={2}>{qtyPanel}</Panel>
-            <Panel title="Style" step={3}><StylePicker product={product} value={d.style || "white-studio"} onChange={(s) => setD({ ...d, style: s })} suggested={product?.suggested_styles} />
+            <Panel title="Style" step={3}><StylePicker value={d.style || "white-studio"} onChange={(s) => setD({ ...d, style: s })} suggested={product?.suggested_styles} />
               <div className="mt-4"><ModePicker value={me?.ai_consent ? d.mode as Mode : "quick"} onChange={(m) => setD({ ...d, mode: m })} aiAllowed={!!me?.ai_consent} /></div></Panel>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => save.mutate({})} disabled={!d.product_id} data-testid="custom-save-draft"><Save className="h-4 w-4" />Save draft</Button>
@@ -142,7 +142,7 @@ export default function CampaignBuilder({ custom = false }: { custom?: boolean }
         )}
         {step === 4 && (
           <div className="space-y-5">
-            <StylePicker product={product} value={d.style || "white-studio"} onChange={(s) => setD({ ...d, style: s })} suggested={product?.suggested_styles} />
+            <StylePicker value={d.style || "white-studio"} onChange={(s) => setD({ ...d, style: s })} suggested={product?.suggested_styles} />
             <ModePicker value={me?.ai_consent ? d.mode as Mode : "quick"} onChange={(m) => setD({ ...d, mode: m })} aiAllowed={!!me?.ai_consent} />
             <div className="grid gap-3 sm:grid-cols-3">
               <div><Label className="text-xs">Audience</Label><Input className="mt-1" value={theme.audience || ""} onChange={(e) => setTheme("audience", e.target.value)} placeholder="e.g. young professionals" data-testid="wizard-audience" /></div>

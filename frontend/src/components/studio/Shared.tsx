@@ -87,18 +87,13 @@ export function ProductPicker({ value, onChange }: { value: string | null; onCha
   );
 }
 
-export function StylePicker({ value, onChange, suggested = [], product }: { product?: Product | null; value: string; onChange: (s: string) => void; suggested?: string[] }) {
+export function StylePicker({ value, onChange, suggested = [] }: { value: string; onChange: (s: string) => void; suggested?: string[] }) {
   return (
     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5" data-testid="style-picker">
       {STYLES.map(([key, name]) => (
         <button key={key} type="button" onClick={() => onChange(key)} data-testid={`style-tile-${key}`}
           className={cn("group relative overflow-hidden rounded-xl border text-left transition-all hover:-translate-y-0.5 hover:shadow-md", value === key ? "border-2 border-[#7024D6] shadow-md shadow-[#7024D6]/10" : "border-[#E5E7EB]")}>
-          <div className="relative aspect-square overflow-hidden">
-            <img src={`/api/scenes/${key}.jpg`} alt="" className="h-full w-full object-cover" />
-            {product && <img key={product.id} src={product.cutout_url} alt={product.name}
-              className="absolute left-[7%] h-[62%] w-[86%] object-contain object-bottom drop-shadow-md"
-              style={{ bottom: key === "floating-product" ? "32%" : "19%" }} />}
-          </div>
+          <img src={`/styles/${key}.jpg`} alt={name} className="aspect-square w-full object-cover" loading="lazy" />
           <p className="truncate px-2 py-1.5 text-[11px] font-semibold">{name}</p>
           {suggested.includes(key) && <span className="absolute left-1.5 top-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-bold text-[#7024D6]">Suggested</span>}
         </button>
