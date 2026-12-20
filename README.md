@@ -53,6 +53,12 @@ Run npm run build from frontend. From backend with the virtual environment activ
 
 This source snapshot excludes database contents, credentials, installed packages and the original Git history. The gallery uses illustrative samples. Paid membership and payment processing are not implemented. Publishing to GitHub does not deploy the app.
 
+## Render beta deployment
+
+1. Create a Render static site from main with root `frontend`, Node 22.22.0, build command `npm ci --no-audit --no-fund && npm run build` and publish directory `dist`. Add a rewrite from `/*` to `/index.html`.
+2. Follow the backend steps below using the Render static site origin for CORS and its hostname for Firebase. Use a separate beta database. Keep credentials in the web service environment.
+3. Set `VITE_API_ORIGIN` on the static site to the backend HTTPS origin without a trailing slash or path. Rebuild the site. Verify `/api/health` returns HTTP 200 before testing login and uploads.
+
 ## Free personal test deployment
 
 Use a personal, non-commercial project on Vercel Hobby. Check your MongoDB and Firebase plans separately. The Render Blueprint leaves external AI keys unset to avoid paid inference. Use fresh credentials and a dedicated beta database. Never commit secrets.
