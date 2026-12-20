@@ -1,4 +1,4 @@
-"""External AI providers (Groq, Cloudflare Workers AI) with zero-paid-API protection.
+"""External AI providers (Groq, Cloudflare Workers AI) with daily request limits.
 
 Rules: keys live only in backend env; every call is gated by configured keys, the customer's
 AI-processing consent, and daily request caps; every call is recorded in
@@ -6,6 +6,7 @@ provider_calls so the UI/admin can report exactly which provider produced a resu
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import logging
 import os
@@ -60,26 +61,67 @@ def configured(provider: str) -> bool:
     return False
 
 
-async def used_today(provider: str) -> int:
-    return await db.provider_calls.count_documents({"provider": provider, "date": today_iso(), "skipped": None})
+async def limits() -> dict:
+    saved = await db.settings.find_one({"_id": "ai_limits"})
+    if saved:
+        return saved["limits"]
+    return {p: {"shared": daily_limit(p), "member": n} for p, n in (("groq", 30), ("cloudflare", 10))}
 
 
-async def _gate(provider: str, consent: bool) -> str | None:
+def _member_key(uid: str) -> str:
+    return hashlib.sha256(uid.encode()).hexdigest()
+
+
+async def _ensure_day(provider: str, day: str) -> str:
+    key = f"{provider}:{day}"
+    if not await db.ai_usage.find_one({"_id": key}, {"_id": 1}):
+        # Carry over calls logged before this feature was installed.
+        rows = db.provider_calls.aggregate([
+            {"$match": {"provider": provider, "date": day, "skipped": None}},
+            {"$group": {"_id": "$user_id", "count": {"$sum": 1}}},
+        ])
+        counts = {_member_key(row["_id"] or ""): row["count"] async for row in rows}
+        await db.ai_usage.update_one({"_id": key}, {"$setOnInsert": {
+            "total": sum(counts.values()), "members": counts,
+        }}, upsert=True)
+    return key
+
+
+async def _reserve(provider: str, user_id: str, day: str, cap: dict) -> str | None:
+    key = await _ensure_day(provider, day)
+    account = await db.users.find_one({"user_id": user_id}, {"role": 1})
+    field = "members." + _member_key(user_id)
+    query = {"_id": key, "total": {"$lt": cap["shared"]}}
+    if not account or account.get("role") != "admin":
+        query["$expr"] = {"$lt": [{"$ifNull": ["$" + field, 0]}, cap["member"]]}
+    # A single conditional update prevents races across workers and concurrent jobs.
+    res = await db.ai_usage.update_one(query, {"$inc": {"total": 1, field: 1}})
+    if res.modified_count:
+        return None
+    current = await db.ai_usage.find_one({"_id": key}, {"total": 1})
+    return "free_limit_reached" if current["total"] >= cap["shared"] else "member_limit_reached"
+
+
+async def _gate(provider: str, consent: bool, user_id: str | None = None, day: str | None = None) -> str | None:
     if provider not in ALLOWED_PROVIDERS:
         return "provider_disabled"
     if not configured(provider):
         return "not_configured"
     if not consent:
         return "no_consent"
-    if _exhausted.get(provider) == today_iso():
+    day = day or today_iso()
+    if _exhausted.get(provider) == day:
         return "quota_exhausted"
-    if await used_today(provider) >= daily_limit(provider):
+    cap = (await limits())[provider]
+    if cap["shared"] <= 0:
         return "free_limit_reached"
-    return None
+    if not user_id:
+        return "missing_user"
+    return await _reserve(provider, user_id, day, cap)
 
 
-async def _record(o: Outcome, user_id: str | None, purpose: str):
-    await db.provider_calls.insert_one({**o.as_dict(), "user_id": user_id, "purpose": purpose, "date": today_iso(), "at": time.time()})
+async def _record(o: Outcome, user_id: str | None, purpose: str, day: str):
+    await db.provider_calls.insert_one({**o.as_dict(), "user_id": user_id, "purpose": purpose, "date": day, "at": time.time()})
 
 
 def _err(r: httpx.Response) -> str:
@@ -120,7 +162,8 @@ async def _pick(kind: str) -> str:
 
 async def groq_chat(messages: list, *, kind: str, user_id: str | None, consent: bool, purpose: str, max_tokens: int = 900) -> tuple[dict | None, Outcome]:
     o = Outcome("groq")
-    o.skipped = await _gate("groq", consent)
+    day = today_iso()
+    o.skipped = await _gate("groq", consent, user_id, day)
     if o.skipped:
         return None, o
     o.model = await _pick(kind)
@@ -130,7 +173,16 @@ async def groq_chat(messages: list, *, kind: str, user_id: str | None, consent: 
         async with httpx.AsyncClient(timeout=45) as c:
             r = await c.post(f"{GROQ_URL}/chat/completions", headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"}, json=payload)
             if r.status_code == 400 and "json_validate_failed" in r.text:
-                # model produced invalid JSON once: retry a single time, cooler and stricter
+                # The failed inference and its retry each consume a request.
+                o.error = "json_validate_failed"
+                o.ms = int((time.time() - t) * 1000)
+                await _record(o, user_id, purpose, day)
+                day = today_iso()
+                o = Outcome("groq", model=o.model)
+                o.skipped = await _gate("groq", consent, user_id, day)
+                if o.skipped:
+                    return None, o
+                t = time.time()
                 payload = {**payload, "temperature": 0.2, "messages": payload["messages"] + [{"role": "system", "content": "Return valid minified JSON only. Escape quotes and newlines inside strings."}]}
                 r = await c.post(f"{GROQ_URL}/chat/completions", headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"}, json=payload)
         if r.status_code == 429 and "per day" in r.text.lower():
@@ -147,7 +199,7 @@ async def groq_chat(messages: list, *, kind: str, user_id: str | None, consent: 
     except Exception as e:  # noqa: BLE001
         o.error, data = f"error:{type(e).__name__}", None
     o.ms = int((time.time() - t) * 1000)
-    await _record(o, user_id, purpose)
+    await _record(o, user_id, purpose, day)
     if o.error:
         log.warning("groq %s failed: %s", purpose, o.error)
     return data, o
@@ -164,7 +216,8 @@ async def groq_vision(image_jpeg: bytes, prompt: str, *, user_id, consent) -> tu
 
 async def _cf(model: str, *, json_body=None, data=None, files=None, user_id, consent, purpose) -> tuple[bytes | None, Outcome]:
     o = Outcome("cloudflare", model=model)
-    o.skipped = await _gate("cloudflare", consent)
+    day = today_iso()
+    o.skipped = await _gate("cloudflare", consent, user_id, day)
     if o.skipped:
         return None, o
     t = time.time()
@@ -190,7 +243,7 @@ async def _cf(model: str, *, json_body=None, data=None, files=None, user_id, con
     except Exception as e:  # noqa: BLE001
         o.error = f"error:{type(e).__name__}"
     o.ms = int((time.time() - t) * 1000)
-    await _record(o, user_id, purpose)
+    await _record(o, user_id, purpose, day)
     if o.error:
         log.warning("cloudflare %s failed: %s", purpose, o.error)
     return img, o
@@ -214,8 +267,14 @@ async def flux_edit(prompt: str, reference_png: bytes, width: int, height: int, 
 
 
 async def status() -> dict:
+    day = today_iso()
+    caps = await limits()
     out = {}
     for p in ("groq", "cloudflare"):
-        out[p] = {"configured": configured(p), "used_today": await used_today(p), "daily_limit": daily_limit(p), "exhausted": _exhausted.get(p) == today_iso()}
+        key = await _ensure_day(p, day)
+        usage = await db.ai_usage.find_one({"_id": key}, {"total": 1})
+        out[p] = {"configured": configured(p), "used_today": usage["total"],
+                  "daily_limit": caps[p]["shared"], "member_limit": caps[p]["member"],
+                  "exhausted": _exhausted.get(p) == day}
     out["billing_status"] = "unverified"
     return out

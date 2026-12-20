@@ -7,7 +7,7 @@ import { apiGet, apiPatch, apiPost, errorMessage } from "@/lib/api";
 import { newRequestId, useMe } from "@/lib/hooks";
 import type { Ok } from "@/lib/types";
 
-interface ProvStat { configured: boolean; used_today: number; daily_limit: number; exhausted: boolean }
+interface ProvStat { configured: boolean; used_today: number; daily_limit: number; member_limit: number; exhausted: boolean }
 interface Analytics {
   registered_users: number; active_users_30d: number; product_uploads: number; generated_photos: number; generated_ads: number; copy_items: number;
   completed_campaigns: number; downloads: number; regeneration_rate: number;
@@ -64,6 +64,53 @@ function AddCredits({ user }: { user: UsersRes["users"][number] }) {
   );
 }
 
+function LimitEditor({ limits }: { limits: Analytics["free_usage_protection"] }) {
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const save = useMutation({
+    mutationFn: (form: FormData) => {
+      const cap = (p: string) => ({
+        member: Number(form.get(p + "-member")), shared: Number(form.get(p + "-shared")),
+      });
+      return apiPatch("/admin/ai-limits", { groq: cap("groq"), cloudflare: cap("cloudflare") });
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["admin"] });
+      setEditing(false);
+      toast.success("Daily AI limits updated");
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  if (!editing) return <Button className="mt-3" variant="outline" size="sm" onClick={() => setEditing(true)}>Edit daily limits</Button>;
+  return (
+    <form className="mt-4 space-y-3 border-t pt-4" onSubmit={e => {
+      e.preventDefault();
+      if (!save.isPending) save.mutate(new FormData(e.currentTarget));
+    }}>
+      {(["groq", "cloudflare"] as const).map(p => (
+        <fieldset key={p} disabled={save.isPending}>
+          <legend className="mb-1 text-sm font-semibold capitalize">{p}</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {(["member", "shared"] as const).map(scope => (
+              <label key={scope} className="text-xs text-slate-600">
+                {scope === "member" ? "Per member" : "All accounts combined"}
+                <input name={p + "-" + scope} type="number" min="0" step="1" max="1000000" required
+                  defaultValue={scope === "member" ? limits[p].member_limit : limits[p].daily_limit}
+                  className="mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900" />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <p className="text-xs text-slate-600">Zero blocks requests for that group. Saving keeps today’s usage and changes the limits immediately.</p>
+      <div className="flex gap-2">
+        <Button size="sm" type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save limits"}</Button>
+        <Button size="sm" variant="outline" type="button" disabled={save.isPending} onClick={() => setEditing(false)}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
 export default function Admin() {
   const { data: me } = useMe();
   const q = useQuery({ queryKey: ["admin"], queryFn: () => apiGet<Analytics>("/admin/analytics"), enabled: me?.role === "admin" });
@@ -95,12 +142,14 @@ export default function Admin() {
             return (
               <div key={p} className="mb-3 rounded-xl bg-[#F7F5FF] p-3 text-sm">
                 <p className="font-semibold capitalize">{p} {s.configured ? "· key configured" : "· not configured (local fallback)"}</p>
-                <p className="text-[#64748B]">Today {s.used_today} / {s.daily_limit} calls{s.exhausted ? " · provider quota exhausted" : ""} · all-time ok {c.success}, failed {c.failed}, skipped {c.skipped}</p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white"><div className="h-full bg-[#7024D6]" style={{ width: `${Math.min(100, (s.used_today / s.daily_limit) * 100)}%` }} /></div>
+                <p className="text-[#64748B]">Per member · {s.member_limit} calls/day</p>
+                <p className="text-[#64748B]">All accounts today · {s.used_today} / {s.daily_limit} calls{s.exhausted ? " · provider quota exhausted" : ""} · all-time ok {c.success}, failed {c.failed}, skipped {c.skipped}</p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white"><div className="h-full bg-[#7024D6]" style={{ width: `${s.daily_limit ? Math.min(100, (s.used_today / s.daily_limit) * 100) : 0}%` }} /></div>
               </div>
             );
           })}
           <p className="text-xs text-[#64748B]">{a.free_usage_protection.rule}</p>
+          <LimitEditor limits={a.free_usage_protection} />
         </section>
         <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
           <h2 className="mb-3 font-heading font-bold">Popular templates</h2>

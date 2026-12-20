@@ -265,3 +265,15 @@ class CreditGrant(BaseModel):
     model_config = ConfigDict(extra="forbid")
     amount: int = Field(strict=True, ge=1, le=1_000_000)
     request_id: str = Field(pattern=r"^[a-zA-Z0-9.-]{8,80}$")
+
+
+class ProviderCap(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    shared: int = Field(strict=True, ge=0, le=1000000)
+    member: int = Field(strict=True, ge=0, le=1000000)
+
+
+class DailyLimits(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    groq: ProviderCap
+    cloudflare: ProviderCap

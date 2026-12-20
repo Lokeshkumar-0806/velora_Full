@@ -1,6 +1,7 @@
 """Dashboard, catalogue (styles/templates), feedback, contact, provider status and admin analytics."""
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -8,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from lib import engine, providers
 from lib.db import client, db
 from lib.members import IN_ENV, RANK, ROLES, current_member, require_role
-from models.schemas import ContactCreate, CreditGrant, FeedbackCreate, Ok, RoleUpdate
+from models.schemas import ContactCreate, CreditGrant, DailyLimits, FeedbackCreate, Ok, RoleUpdate
 
 router = APIRouter()
 
@@ -92,7 +93,7 @@ async def analytics(admin: dict = Depends(require_role("admin"))):
         "provider_calls": pc, "local_generations": local, "fallback_count": fallback,
         "failed_reasons": [{"provider": r["_id"]["p"], "reason": r["_id"]["e"], "count": r["n"]} for r in reasons], "job_errors": job_errors,
         "popular_templates": [{"style": s["_id"], "name": engine.STYLES.get(s["_id"] or "", {}).get("name", s["_id"]), "count": s["n"]} for s in styles],
-        "free_usage_protection": {**(await providers.status()), "rule": "Daily request limits apply across all accounts. Check Groq and Cloudflare billing for actual costs."},
+        "free_usage_protection": {**(await providers.status()), "rule": f"Resets at midnight ({os.getenv('APP_TZ', 'UTC')}). Admins only count toward shared limits. Check provider billing for actual costs."},
     }
 
 
@@ -146,3 +147,12 @@ async def grant_credits(user_id: str, body: CreditGrant, admin: dict = Depends(r
 
     async with await client.start_session() as session:
         return await session.with_transaction(apply)
+
+
+@router.patch("/admin/ai-limits")
+async def save_limits(body: DailyLimits, admin: dict = Depends(require_role("admin"))):
+    await db.settings.update_one({"_id": "ai_limits"}, {"$set": {
+        "limits": body.model_dump(), "updated_by": admin["user_id"],
+        "updated_at": datetime.now(timezone.utc),
+    }}, upsert=True)
+    return body
