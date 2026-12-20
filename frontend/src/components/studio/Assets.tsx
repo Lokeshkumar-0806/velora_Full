@@ -138,7 +138,6 @@ function ViewerBody({ asset, mode }: { asset: Asset; mode: "view" | "edit" | "co
         )}
         <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
           <ProviderBadge report={asset.provider} />
-          <span>{asset.provider.model}</span>
           {asset.provider.identity_score != null && <span>· identity score {asset.provider.identity_score}</span>}
           {asset.provider.notes?.map((n) => <span key={n} className="w-full text-amber-700">{n}</span>)}
         </div>

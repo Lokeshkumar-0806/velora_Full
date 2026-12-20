@@ -11,7 +11,7 @@ export const FAQ = [
   ["What do I need to start?", "Just one product photo taken on your phone. JPG, PNG (including transparent PNG) or WebP up to 10 MB."],
   ["Will Velora change my product or its label?", "No. Your original product pixels — packaging, logo, label and colours — are cut out and placed into the scene. AI edits are checked against the original and fall back to compositing when the product changes."],
   ["Is it free?", "Velora is in free beta. Every new account receives 30 lifetime credits. One image costs 1 credit. Marketing copy is free."],
-  ["Which AI does Velora use?", "Groq for product understanding and copy, Cloudflare Workers AI (FLUX) for backgrounds and edits, and our own local rendering engine. Every result shows which one was actually used."],
+  ["Which AI does Velora use?", "Groq for product understanding and copy, Cloudflare Workers AI for backgrounds and edits, and our own local rendering engine. Results indicate whether AI was used."],
   ["Are my photos sent to third parties?", "Only if you switch on AI processing in your dashboard. Otherwise everything is rendered on Velora's own servers."],
   ["Can I write in Hindi?", "Yes — the copywriter supports English, Hindi and Hinglish, and ads can be generated in all three."],
 ] as const;

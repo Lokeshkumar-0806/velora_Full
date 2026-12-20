@@ -72,7 +72,7 @@ def has_real_alpha(img: Image.Image) -> bool:
     if img.mode not in ("RGBA", "LA", "P"):
         return False
     a = np.array(img.convert("RGBA"))[:, :, 3]
-    return (a < 250).mean() > 0.02
+    return bool((a < 250).mean() > 0.02)
 
 
 def refine_mask(alpha: np.ndarray) -> np.ndarray:
@@ -293,6 +293,7 @@ def build_params(style: str, overrides: dict | None = None, prompt: str | None =
     for k, v in parsed.items():
         if k in p:
             p[k] = v
+    p["use_scene"] = (overrides or {}).get("props") != [] and parsed.get("props") != []
     p["interpreted"] = parsed
     return p
 
@@ -375,6 +376,12 @@ def compose_scene(cutout: Image.Image, params: dict, size: tuple[int, int], bg_i
     if product_box:
         floor_ratio = min(0.9, product_box[1] + (product_box[3] - product_box[1]) * 0.92 - 0.015)
     floor_y = int(h * floor_ratio)
+    # Studio thumbnails and final renders use the same unbranded backdrop.
+    style = params.get("style")
+    if (bg_image is None and style in STYLES and not params.get("background_color")
+            and params.get("use_scene", True)):
+        with Image.open(ROOT / "scenes" / f"{style}.jpg") as scene:
+            bg_image = scene.convert("RGB")
     if bg_image is not None:
         canvas = _cover(bg_image, size).convert("RGBA")
     else:

@@ -42,7 +42,7 @@ export function Features() {
           </div>
         ))}
       </div>
-      <div className="mt-10 rounded-2xl bg-[#F7F5FF] p-6 text-sm text-[#64748B]"><b className="text-[#111126]">Three generation paths.</b> Quick Studio renders locally in seconds. AI Background asks Cloudflare FLUX.1 Schnell for an empty scene and composites your original product into it. AI Product Edit uses FLUX.2 Klein with an identity check — if your product changes, Velora keeps the original-product composite.</div>
+      <div className="mt-10 rounded-2xl bg-[#F7F5FF] p-6 text-sm text-[#64748B]"><b className="text-[#111126]">Three generation paths.</b> Quick Studio renders locally in seconds. AI Background creates a new scene and composites your original product into it. AI Product Edit checks product similarity — if your product changes, Velora keeps the original-product composite.</div>
     </Wrap>
   );
 }

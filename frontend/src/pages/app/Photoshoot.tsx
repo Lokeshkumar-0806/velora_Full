@@ -42,7 +42,7 @@ export function ProductDetails({ product, onSaved }: { product: Product; onSaved
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <p className="text-xs text-[#64748B] sm:col-span-2">
-          Suggestions by <span className="font-semibold">{product.analysis_provider === "groq" ? "Groq Vision" : "local colour analysis (AI off or unavailable)"}</span>. Edit anything.
+          Suggestions by <span className="font-semibold">{product.analysis_provider === "groq" ? "AI analysis" : "local colour analysis (AI off or unavailable)"}</span>. Edit anything.
         </p>
         {(["name", "category", "brand", "colors", "packaging", "material"] as const).map((k) => (
           <div key={k}><Label className="text-xs capitalize">{k === "name" ? "Product name" : k}</Label>
@@ -69,7 +69,7 @@ export default function Photoshoot() {
   const [qty, setQty] = useState(1);
   const [out, setOut] = useState<OutFormat>("png");
   const gen = useMutation({
-    mutationFn: () => apiPost<CampaignDetail>("/studio/photoshoot", { product_id: product!.id, style, mode, prompt: prompt || null, params, formats, custom_size: formats.includes("custom") ? custom : null, quantity: qty, out_format: out, request_id: newRequestId() }),
+    mutationFn: () => apiPost<CampaignDetail>("/studio/photoshoot", { product_id: product!.id, style, mode: me?.ai_consent ? mode : "quick", prompt: prompt || null, params, formats, custom_size: formats.includes("custom") ? custom : null, quantity: qty, out_format: out, request_id: newRequestId() }),
     onSuccess: (c) => nav(`/app/campaigns/${c.id}`),
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -81,8 +81,8 @@ export default function Photoshoot() {
         <div className="space-y-6">
           <Panel title="Upload or choose a product" step={1}><ProductPicker value={product?.id ?? null} onChange={setProduct} /></Panel>
           {product && <Panel title="Confirm product details" step={2}><ProductDetails key={product.id} product={product} onSaved={setProduct} /></Panel>}
-          <Panel title="Photography style" step={3}><StylePicker value={style} onChange={setStyle} suggested={product?.suggested_styles} /></Panel>
-          <Panel title="Generation mode" step={4}><ModePicker value={mode} onChange={setMode} aiAllowed={!!me?.ai_consent} /></Panel>
+          <Panel title="Photography style" step={3}><StylePicker product={product} value={style} onChange={setStyle} suggested={product?.suggested_styles} /></Panel>
+          <Panel title="Generation mode" step={4}><ModePicker value={me?.ai_consent ? mode : "quick"} onChange={setMode} aiAllowed={!!me?.ai_consent} /></Panel>
           <Panel title="Customize" step={5}>
             <div className="mb-4">
               <Label className="text-xs">Custom prompt (explicit instructions override the style)</Label>

@@ -222,3 +222,20 @@ def test_api_end_to_end_and_isolation(client, tokens):
     assert len(names) == 2 and all(n.endswith(".webp") for n in names)
     # admin route forbidden for members
     assert client.get("/admin/analytics", headers=ha).status_code == 403
+
+
+def test_transparency_is_bson_serializable():
+    from bson import BSON
+    for opacity in (0, 255):
+        flag = engine.has_real_alpha(Image.new("RGBA", (64, 64), (1, 2, 3, opacity)))
+        assert flag is (opacity == 0)
+        BSON.encode({"transparent_upload": flag})
+
+
+@pytest.mark.parametrize("style", list(engine.STYLES))
+def test_studio_uses_preview_scene(style):
+    cutout = Image.new("RGBA", (80, 200), "green")
+    params = engine.build_params(style, {"reflection": False, "shadow": 0})
+    result, box = engine.compose_scene(cutout, params, (315, 315))
+    with Image.open(engine.ROOT / "scenes" / f"{style}.jpg") as scene:
+        assert result.getpixel((10, 10)) == scene.getpixel((10, 10))

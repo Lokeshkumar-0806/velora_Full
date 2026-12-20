@@ -37,9 +37,9 @@ export function ProviderBadge({ report }: { report?: ProviderReport }) {
   const isGroq = p.startsWith("groq");
   const cls = isCf ? "bg-orange-50 text-orange-700 border-orange-200" : isGroq ? "bg-red-50 text-red-700 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
   const Icon = isCf ? Cloud : isGroq ? Sparkles : Cpu;
-  const label = isCf ? (p.includes("reused") ? "Cloudflare FLUX (reused bg)" : p.includes("compositing") ? "Cloudflare FLUX.1 + local" : "Cloudflare FLUX.2") : isGroq ? "Groq" : "Local engine";
+  const label = isCf ? (p.includes("compositing") || p.includes("reused") ? "AI background" : "AI edit") : isGroq ? "AI copy" : "Studio";
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold", cls)} title={[report.model, ...(report.notes || [])].join(" · ")} data-testid="provider-badge">
+    <span className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold", cls)} data-testid="provider-badge">
       <Icon className="h-3 w-3" />{label}{report.fallback ? " · fallback" : ""}
     </span>
   );
@@ -87,13 +87,18 @@ export function ProductPicker({ value, onChange }: { value: string | null; onCha
   );
 }
 
-export function StylePicker({ value, onChange, suggested = [] }: { value: string; onChange: (s: string) => void; suggested?: string[] }) {
+export function StylePicker({ value, onChange, suggested = [], product }: { product?: Product | null; value: string; onChange: (s: string) => void; suggested?: string[] }) {
   return (
     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5" data-testid="style-picker">
       {STYLES.map(([key, name]) => (
         <button key={key} type="button" onClick={() => onChange(key)} data-testid={`style-tile-${key}`}
           className={cn("group relative overflow-hidden rounded-xl border text-left transition-all hover:-translate-y-0.5 hover:shadow-md", value === key ? "border-2 border-[#7024D6] shadow-md shadow-[#7024D6]/10" : "border-[#E5E7EB]")}>
-          <img src={`/styles/${key}.jpg`} alt={name} className="aspect-square w-full object-cover" loading="lazy" />
+          <div className="relative aspect-square overflow-hidden">
+            <img src={`/api/scenes/${key}.jpg`} alt="" className="h-full w-full object-cover" />
+            {product && <img key={product.id} src={product.cutout_url} alt={product.name}
+              className="absolute left-[7%] h-[62%] w-[86%] object-contain object-bottom drop-shadow-md"
+              style={{ bottom: key === "floating-product" ? "32%" : "19%" }} />}
+          </div>
           <p className="truncate px-2 py-1.5 text-[11px] font-semibold">{name}</p>
           {suggested.includes(key) && <span className="absolute left-1.5 top-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-bold text-[#7024D6]">Suggested</span>}
         </button>
@@ -103,20 +108,20 @@ export function StylePicker({ value, onChange, suggested = [] }: { value: string
 }
 
 export const MODES: { key: Mode; title: string; desc: string }[] = [
-  { key: "quick", title: "Quick Studio", desc: "Local engine · instant · no AI request" },
-  { key: "ai_background", title: "AI Background", desc: "Cloudflare FLUX.1 Schnell scene + your original product" },
-  { key: "ai_edit", title: "AI Product Edit", desc: "FLUX.2 Klein reference edit with identity check" },
+  { key: "quick", title: "Quick Studio", desc: "Use the pictured backdrop and keep your original product." },
+  { key: "ai_background", title: "AI Background", desc: "Create a new scene inspired by this style. Keep the product unchanged." },
+  { key: "ai_edit", title: "AI Product Edit", desc: "Blend the product into a new scene. Small details may vary." },
 ];
 
 export function ModePicker({ value, onChange, aiAllowed, exclude = [] }: { value: Mode; onChange: (m: Mode) => void; aiAllowed: boolean; exclude?: Mode[] }) {
   return (
     <div className="grid gap-2 sm:grid-cols-3">
       {MODES.filter((m) => !exclude.includes(m.key)).map((m) => (
-        <button key={m.key} type="button" onClick={() => onChange(m.key)} data-testid={`mode-${m.key}`}
-          className={cn("rounded-xl border p-3 text-left transition-all", value === m.key ? "border-2 border-[#7024D6] bg-[#F7F5FF]" : "border-[#E5E7EB] bg-white hover:border-[#7024D6]/30")}>
+        <button key={m.key} type="button" disabled={m.key !== "quick" && !aiAllowed} aria-pressed={value === m.key} onClick={() => onChange(m.key)} data-testid={`mode-${m.key}`}
+          className={cn("rounded-xl border p-3 text-left transition-all disabled:cursor-not-allowed disabled:opacity-65", value === m.key ? "border-2 border-[#7024D6] bg-[#F7F5FF]" : "border-[#E5E7EB] bg-white hover:border-[#7024D6]/30")}>
           <p className="text-sm font-semibold">{m.title}</p>
           <p className="text-xs text-[#64748B]">{m.desc}</p>
-          {m.key !== "quick" && !aiAllowed && <p className="mt-1 text-[11px] font-medium text-amber-700">AI off — will fall back to local</p>}
+          {m.key !== "quick" && !aiAllowed && <p className="mt-1 text-[11px] font-medium text-amber-700">Enable AI processing to use this option.</p>}
         </button>
       ))}
     </div>
@@ -163,7 +168,7 @@ export function SceneControls({ value, onChange }: { value: SceneParams; onChang
       <Range label="Shadow intensity" value={value.shadow ?? 0.5} min={0} max={1} step={0.05} onChange={(v) => set("shadow", v)} testid="control-shadow" />
       <Range label="Background blur" value={value.blur ?? 0} min={0} max={20} onChange={(v) => set("blur", v)} testid="control-blur" />
       <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!value.reflection} onCheckedChange={(c) => set("reflection", !!c)} data-testid="control-reflection" />Floor reflection</label>
-      <label className="flex items-center gap-2 text-sm"><Checkbox checked={value.props?.length !== 0} onCheckedChange={(c) => set("props", c ? null : [])} data-testid="control-props" />Style props</label>
+      <label className="flex items-center gap-2 text-sm"><Checkbox checked={value.props?.length !== 0} onCheckedChange={(c) => set("props", c ? null : [])} data-testid="control-props" />Use scene details</label>
     </div>
   );
 }

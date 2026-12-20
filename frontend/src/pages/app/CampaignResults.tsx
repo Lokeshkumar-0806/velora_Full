@@ -46,7 +46,7 @@ export default function CampaignResults() {
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[#64748B]">
             <StatusBadge status={c.status} />
             <span>{c.assets.length} assets</span>
-            {imgs.length > 0 && <span data-testid="campaign-provider-summary">· {ai} of {imgs.length} images used AI, {imgs.length - ai} local engine</span>}
+            {imgs.length > 0 && <span data-testid="campaign-provider-summary">· {ai ? `${ai} AI-assisted` : "Studio"}</span>}
           </div>
           {c.status === "generating" && (
             <div className="mt-3 flex items-center gap-2 text-sm text-[#7024D6]" data-testid="campaign-progress"><Loader2 className="h-4 w-4 animate-spin" />Generating {c.progress.done ?? 0} / {c.progress.total ?? "…"}</div>

@@ -35,7 +35,7 @@ export default function AdStudio({ kind }: { kind: "ad" | "banner" }) {
     onError: (e) => toast.error(errorMessage(e)),
   });
   const gen = useMutation({
-    mutationFn: () => apiPost<CampaignDetail>("/studio/ad", { product_id: product!.id, kind, ad_type: adType, objective: objective || null, language, style, mode, texts,
+    mutationFn: () => apiPost<CampaignDetail>("/studio/ad", { product_id: product!.id, kind, ad_type: adType, objective: objective || null, language, style, mode: me?.ai_consent ? mode : "quick", texts,
       formats, custom_size: formats.includes("custom") ? custom : null, request_id: newRequestId() }),
     onSuccess: (c) => nav(`/app/campaigns/${c.id}`),
     onError: (e) => toast.error(errorMessage(e)),
@@ -70,8 +70,8 @@ export default function AdStudio({ kind }: { kind: "ad" | "banner" }) {
               {logoUrl && <img src={logoUrl} alt="logo" className="h-10 rounded border border-[#E5E7EB] bg-white p-1" data-testid="ad-logo-preview" />}
             </div>
           </Panel>
-          <Panel title="Visual style" step={4}><StylePicker value={style} onChange={setStyle} suggested={product?.suggested_styles} /></Panel>
-          <Panel title="Background" step={5}><ModePicker value={mode} onChange={setMode} aiAllowed={!!me?.ai_consent} exclude={["ai_edit"]} /></Panel>
+          <Panel title="Visual style" step={4}><StylePicker product={product} value={style} onChange={setStyle} suggested={product?.suggested_styles} /></Panel>
+          <Panel title="Background" step={5}><ModePicker value={me?.ai_consent ? mode : "quick"} onChange={setMode} aiAllowed={!!me?.ai_consent} exclude={["ai_edit"]} /></Panel>
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <Panel title="Formats">

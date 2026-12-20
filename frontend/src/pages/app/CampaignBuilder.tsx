@@ -70,7 +70,7 @@ export default function CampaignBuilder({ custom = false }: { custom?: boolean }
         const c = await apiPost<Campaign>("/campaigns", { title: d.title, type: custom ? "custom" : "full", product_id: d.product_id ?? null });
         cid = c.id; setLoaded(true); setId(c.id);
       }
-      const body = { title: d.title, product_id: d.product_id, objective: d.objective, style: d.style, mode: d.mode, theme: d.theme, brief: d.brief, quantities: d.quantities, texts: d.texts, step, ...extra };
+      const body = { title: d.title, product_id: d.product_id, objective: d.objective, style: d.style, mode: me?.ai_consent ? d.mode : "quick", theme: d.theme, brief: d.brief, quantities: d.quantities, texts: d.texts, step, ...extra };
       return apiPatch<Campaign>(`/campaigns/${cid}`, body);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }),
@@ -109,8 +109,8 @@ export default function CampaignBuilder({ custom = false }: { custom?: boolean }
           <Panel title="Product" step={1}><ProductPicker value={d.product_id ?? null} onChange={(p) => setD({ ...d, product_id: p.id, title: `${p.name} — Custom campaign` })} /></Panel>
           <div className="space-y-6">
             <Panel title="Choose quantities" step={2}>{qtyPanel}</Panel>
-            <Panel title="Style" step={3}><StylePicker value={d.style || "white-studio"} onChange={(s) => setD({ ...d, style: s })} suggested={product?.suggested_styles} />
-              <div className="mt-4"><ModePicker value={d.mode as Mode} onChange={(m) => setD({ ...d, mode: m })} aiAllowed={!!me?.ai_consent} /></div></Panel>
+            <Panel title="Style" step={3}><StylePicker product={product} value={d.style || "white-studio"} onChange={(s) => setD({ ...d, style: s })} suggested={product?.suggested_styles} />
+              <div className="mt-4"><ModePicker value={me?.ai_consent ? d.mode as Mode : "quick"} onChange={(m) => setD({ ...d, mode: m })} aiAllowed={!!me?.ai_consent} /></div></Panel>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => save.mutate({})} disabled={!d.product_id} data-testid="custom-save-draft"><Save className="h-4 w-4" />Save draft</Button>
               <Button className="flex-1" size="lg" disabled={!d.product_id || generate.isPending} onClick={() => generate.mutate()} data-testid="custom-generate">{generate.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}Generate selected assets</Button>
@@ -142,8 +142,8 @@ export default function CampaignBuilder({ custom = false }: { custom?: boolean }
         )}
         {step === 4 && (
           <div className="space-y-5">
-            <StylePicker value={d.style || "white-studio"} onChange={(s) => setD({ ...d, style: s })} suggested={product?.suggested_styles} />
-            <ModePicker value={d.mode as Mode} onChange={(m) => setD({ ...d, mode: m })} aiAllowed={!!me?.ai_consent} />
+            <StylePicker product={product} value={d.style || "white-studio"} onChange={(s) => setD({ ...d, style: s })} suggested={product?.suggested_styles} />
+            <ModePicker value={me?.ai_consent ? d.mode as Mode : "quick"} onChange={(m) => setD({ ...d, mode: m })} aiAllowed={!!me?.ai_consent} />
             <div className="grid gap-3 sm:grid-cols-3">
               <div><Label className="text-xs">Audience</Label><Input className="mt-1" value={theme.audience || ""} onChange={(e) => setTheme("audience", e.target.value)} placeholder="e.g. young professionals" data-testid="wizard-audience" /></div>
               <div><Label className="text-xs">Tone</Label><select className="mt-1 h-9 w-full rounded-lg border border-[#E5E7EB] px-2 text-sm capitalize" value={theme.tone} onChange={(e) => setTheme("tone", e.target.value)} data-testid="wizard-tone">{TONES.map((t) => <option key={t}>{t}</option>)}</select></div>
@@ -161,7 +161,7 @@ export default function CampaignBuilder({ custom = false }: { custom?: boolean }
                 <Textarea className="mt-1" rows={k === "summary" ? 3 : 1} value={String(b[k] ?? "")} onChange={(e) => setD({ ...d, brief: { ...b, [k]: e.target.value } })} data-testid={`brief-${k}`} /></div>
             ))}
             <div className="flex items-center gap-3"><Button variant="outline" size="sm" onClick={() => brief.mutate()} disabled={brief.isPending} data-testid="brief-regenerate">Regenerate brief</Button>
-              {!!b.provider && <span className="text-xs text-[#64748B]">Written by {b.provider === "local" ? "local templates" : "Groq"}</span>}</div>
+              {!!b.provider && <span className="text-xs text-[#64748B]">Written by {b.provider === "local" ? "local templates" : "AI"}</span>}</div>
           </div>
         )}
         {step === 6 && qtyPanel}

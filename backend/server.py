@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, APIRouter
+from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 import os
@@ -54,3 +55,4 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # never log provider reque
 
 api_router.include_router(firebase_router)
 app.include_router(api_router)
+app.mount("/api/scenes", StaticFiles(directory=ROOT_DIR / "scenes"), name="scenes")

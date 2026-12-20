@@ -478,7 +478,13 @@ async def rerender_asset(aid: str, body: AssetRerender, member: dict = Depends(c
     style = body.style or a["params"].get("style", "white-studio")
     base = {k: v for k, v in a["params"].items() if k not in ("interpreted",)}
     over = body.params.model_dump(exclude_none=True)
-    params = engine.build_params(style, {**{k: v for k, v in base.items() if k != "style"}, **over}, None if body.style else None)
+    if body.style:
+        for key in ("props", "float", "background_color", "use_scene"):
+            base.pop(key, None)
+    elif base.get("use_scene", True) and not base.get("props"):
+        # Empty default prop lists are not an explicit request for a plain background.
+        base.pop("props", None)
+    params = engine.build_params(style, {**{k: v for k, v in base.items() if k != "style"}, **over})
     params["prompt"] = base.get("prompt", "")
     texts = {**(a.get("texts") or {}), **(body.texts.model_dump(exclude_none=True) if body.texts else {})}
     if body.texts and body.texts.discount is None and "discount" in body.texts.model_fields_set:

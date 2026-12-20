@@ -66,7 +66,7 @@ export default function Copywriter() {
           {!r && <p className="rounded-xl bg-[#F7F5FF] p-6 text-sm text-[#64748B]" data-testid="copy-empty">Your copy will appear here. Each result is saved to a project where you can edit and regenerate it.</p>}
           {r && (
             <div className="space-y-4" data-testid="copy-results">
-              <p className="text-xs text-[#64748B]">Written by <span className="font-semibold" data-testid="copy-provider">{r.provider === "local" ? "Velora local templates (AI off or unavailable)" : `Groq · ${r.model}`}</span></p>
+              <p className="text-xs text-[#64748B]">Written by <span className="font-semibold" data-testid="copy-provider">{r.provider === "local" ? "Velora local templates (AI off or unavailable)" : "AI"}</span></p>
               {Object.entries(r.results).map(([t, lines]) => (
                 <div key={t}>
                   <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[#7024D6]">{COPY_TYPES.find(([k]) => k === t)?.[1]}</p>
