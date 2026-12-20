@@ -1,0 +1,243 @@
+{
+  "theme": "light",
+  "archetype": "Pastel & Clean Modern SaaS (White and Violet Precision)",
+  "colors": {
+    "primary": "#7024D6",
+    "primary_hover": "#5B1DB3",
+    "secondary": "#A855F7",
+    "secondary_light": "#F3E8FF",
+    "background_page": "#FFFFFF",
+    "background_secondary": "#F7F5FF",
+    "text_primary": "#111126",
+    "text_secondary": "#64748B",
+    "border_color": "#E5E7EB",
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#111126",
+        "on_bg_muted": "#64748B",
+        "roles": {
+          "link": "#7024D6",
+          "link_hover": "#5B1DB3",
+          "accent": "#7024D6",
+          "success": "#16A34A",
+          "error": "#DC2626",
+          "warning": "#D97706"
+        }
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#F7F5FF",
+        "on_bg": "#111126",
+        "on_bg_muted": "#64748B",
+        "roles": {
+          "link": "#7024D6",
+          "accent": "#7024D6",
+          "border": "#E5E7EB"
+        }
+      },
+      {
+        "name": "card",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#111126",
+        "on_bg_muted": "#64748B",
+        "roles": {
+          "border": "#E5E7EB",
+          "badge_bg": "#F3E8FF",
+          "badge_text": "#7024D6"
+        }
+      },
+      {
+        "name": "sidebar",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#111126",
+        "on_bg_muted": "#64748B",
+        "roles": {
+          "active_bg": "#F7F5FF",
+          "active_text": "#7024D6",
+          "border": "#E5E7EB"
+        }
+      },
+      {
+        "name": "inverse_hero_cta",
+        "kind": "solid",
+        "bg": "#111126",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "accent": "#A855F7",
+          "link": "#A855F7"
+        }
+      },
+      {
+        "name": "primary_cta",
+        "kind": "solid",
+        "bg": "#7024D6",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#F3E8FF"
+      },
+      {
+        "name": "badge_provider_groq",
+        "kind": "solid",
+        "bg": "#FEF2F2",
+        "on_bg": "#B91C1C",
+        "on_bg_muted": "#DC2626"
+      },
+      {
+        "name": "badge_provider_cloudflare",
+        "kind": "solid",
+        "bg": "#FFF7ED",
+        "on_bg": "#C2410C",
+        "on_bg_muted": "#EA580C"
+      },
+      {
+        "name": "badge_provider_local",
+        "kind": "solid",
+        "bg": "#F0FDF4",
+        "on_bg": "#15803D",
+        "on_bg_muted": "#16A34A"
+      }
+    ],
+    "accent": "#7024D6",
+    "on_accent": "#FFFFFF"
+  },
+  "typography": {
+    "font_heading": "'Plus Jakarta Sans Variable', sans-serif",
+    "font_body": "'Inter Variable', sans-serif",
+    "font_mono": "'JetBrains Mono Variable', monospace",
+    "scale_px": {
+      "display": 56,
+      "h1": 44,
+      "h2": 32,
+      "h3": 22,
+      "h4": 18,
+      "body": 16,
+      "caption": 14
+    },
+    "rules": {
+      "heading_tracking": "tracking-tight",
+      "overline_style": "text-xs font-semibold uppercase tracking-wider text-[#7024D6]",
+      "body_line_height": "leading-relaxed",
+      "font_weight_headings": "font-bold font-heading",
+      "font_weight_body": "font-normal font-sans"
+    }
+  },
+  "entry_surfaces": {
+    "/": "split hero — headline 'One photo. A full campaign.' + primary CTAs on pure white left, interactive before/after product photo comparison slider right with floating AI enhancement badges",
+    "/features": "editorial multi-grid with violet accent highlights demonstrating photoshoot, ad studio, banner generator, and copywriter workflows",
+    "/templates": "curated bento gallery of 15+ high-conversion photoshoot and ad template presets with instant category filters",
+    "/examples": "side-by-side real product before-and-after showcase cards across cosmetics, footwear, jewelry, and electronics",
+    "/pricing": "three-tier transparent pricing table with free beta highlight, credit estimates, and FAQ accordions",
+    "/login": "clean centered split card with Velora brand mark, violet highlight panel on left, and crisp auth form with test auto-fill on right",
+    "/signup": "branded registration panel with plan recap pill, password strength indicator, and instant studio access CTA",
+    "/forgot-password": "minimal reset card with reassurance copy and step-by-step verification state",
+    "/dashboard": "command-center overview with credit balance pill, quick-action tiles for 6 AI studio tools, recent campaign timeline, and provider status indicators",
+    "/photoshoot": "two-column studio workspace with drag-and-drop upload, 15 visual style tiles with lighting previews, mode toggle, and live parameter control deck",
+    "/ad-studio": "multi-format aspect ratio selector (1:1, 9:16, 16:9), headline generator, badge overlays, and platform template previews",
+    "/banners": "e-commerce promotional banner studio with discount ribbons, seasonal presets, and CTA styling controls",
+    "/copywriter": "structured marketing copy generator for product descriptions, ad hooks, social captions, and SEO bullet points",
+    "/custom-campaign": "bespoke multi-asset quantity selector and asset mix calculator with instant batch credit estimation",
+    "/wizard": "guided 9-step full campaign creation pipeline from single product upload to multichannel launch pack",
+    "/gallery": "categorized asset manager with tabs (All, Product Photos, Ads, Social, Banners, Copy), split-screen detail preview, and side adjustment panel",
+    "/products": "digital product inventory locker with background-removed cutouts, SKU tags, and one-click campaign launch",
+    "/analytics": "admin metric charts with job execution counts, provider breakdown (Groq / Cloudflare / Local), latency meters, and 1-5 star user feedback log"
+  },
+  "layout_and_grids": {
+    "marketing_container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "app_shell": {
+      "sidebar_width": "w-64",
+      "header_height": "h-16",
+      "content_padding": "p-6 lg:p-8",
+      "bg": "#F7F5FF"
+    },
+    "grid_modes": {
+      "tools_grid": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6",
+      "styles_picker": "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3",
+      "results_gallery": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5",
+      "pricing_grid": "grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch"
+    }
+  },
+  "component_styling": {
+    "buttons": {
+      "primary": "bg-[#7024D6] hover:bg-[#5B1DB3] text-white font-medium rounded-xl shadow-sm shadow-[#7024D6]/20 transition-all duration-200 active:scale-[0.98] px-5 py-2.5 flex items-center justify-center gap-2",
+      "secondary": "bg-[#F7F5FF] hover:bg-[#F3E8FF] text-[#7024D6] border border-[#E5E7EB] font-medium rounded-xl transition-all duration-200 px-5 py-2.5 flex items-center justify-center gap-2",
+      "outline": "bg-white hover:bg-[#F7F5FF] text-[#111126] border border-[#E5E7EB] font-medium rounded-xl transition-all duration-200 px-4 py-2",
+      "ghost": "hover:bg-[#F7F5FF] text-[#64748B] hover:text-[#111126] font-medium rounded-lg transition-colors px-3 py-1.5"
+    },
+    "cards": {
+      "default": "bg-white border border-[#E5E7EB] rounded-2xl p-6 shadow-xs hover:border-[#A855F7]/40 transition-all duration-200",
+      "active": "bg-white border-2 border-[#7024D6] rounded-2xl p-6 shadow-md shadow-[#7024D6]/10",
+      "interactive": "bg-white border border-[#E5E7EB] rounded-2xl p-5 hover:shadow-md hover:-translate-y-0.5 hover:border-[#7024D6]/30 transition-all duration-200 cursor-pointer"
+    },
+    "inputs": {
+      "default": "h-11 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-sm text-[#111126] placeholder:text-[#64748B] focus:border-[#7024D6] focus:ring-2 focus:ring-[#7024D6]/15 outline-none transition-all"
+    },
+    "badges": {
+      "violet": "bg-[#F3E8FF] text-[#7024D6] text-xs font-semibold px-2.5 py-1 rounded-full border border-[#A855F7]/20",
+      "gray": "bg-gray-100 text-[#64748B] text-xs font-medium px-2.5 py-1 rounded-full",
+      "provider_groq": "bg-red-50 text-red-700 text-xs font-semibold px-2 py-0.5 rounded-md border border-red-200",
+      "provider_cloudflare": "bg-orange-50 text-orange-700 text-xs font-semibold px-2 py-0.5 rounded-md border border-orange-200",
+      "provider_local": "bg-emerald-50 text-emerald-700 text-xs font-semibold px-2 py-0.5 rounded-md border border-emerald-200"
+    }
+  },
+  "image_urls": {
+    "perfume_hero": {
+      "url": "https://images.unsplash.com/photo-1780943004195-3bd30f748872?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHw0fHxsdXh1cnklMjBwZXJmdW1lJTIwYm90dGxlJTIwc3R1ZGlvJTIwbGlnaHRpbmd8ZW58MHx8fHwxNzk3NzA4NjgzfDA&ixlib=rb-4.1.0&q=85",
+      "category": "hero_comparison_after",
+      "description": "Luxury Gentleman Givenchy perfume bottle with studio rim lighting and textured pedestal"
+    },
+    "perfume_before": {
+      "url": "https://images.unsplash.com/photo-1774682061055-3bfe402e5a12?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwzfHxsdXh1cnklMjBwZXJmdW1lJTIwYm90dGxlJTIwc3R1ZGlvJTIwbGlnaHRpbmd8ZW58MHx8fHwxNzk3NzA4NjgzfDA&ixlib=rb-4.1.0&q=85",
+      "category": "hero_comparison_before",
+      "description": "Raw unedited glass perfume bottle on table for before/after interactive slider"
+    },
+    "skincare_dropper": {
+      "url": "https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwxfHxza2luY2FyZSUyMGNvc21ldGljJTIwYm90dGxlJTIwZHJvcHBlciUyMG1pbmltYWx8ZW58MHx8fHwxNzk3NzA4NjgzfDA&ixlib=rb-4.1.0&q=85",
+      "category": "product_library_skincare",
+      "description": "Minimalist amber cosmetic dropper bottle with palm shadow on wooden pedestal"
+    },
+    "cosmetics_white": {
+      "url": "https://images.unsplash.com/photo-1576426863848-c21f53c60b19?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHw0fHxza2luY2FyZSUyMGNvc21ldGljJTIwYm90dGxlJTIwZHJvcHBlciUyMG1pbmltYWx8ZW58MHx8fHwxNzk3NzA4NjgzfDA&ixlib=rb-4.1.0&q=85",
+      "category": "template_preview_cosmetics",
+      "description": "Clean white skincare dropper bottle on pure white minimalist marble surface"
+    },
+    "sneakers_floating": {
+      "url": "https://images.unsplash.com/photo-1600185365926-3a2ce3cdb9eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwzfHxzdHlsaXNoJTIwcnVubmluZyUyMHNuZWFrZXIlMjBwcm9kdWN0JTIwcGhvdG9ncmFwaHl8ZW58MHx8fHwxNzk3NzA4NjgzfDA&ixlib=rb-4.1.0&q=85",
+      "category": "product_library_footwear",
+      "description": "Dynamic white and orange athletic sneaker floating in studio space with drop shadow"
+    },
+    "sneakers_lifestyle": {
+      "url": "https://images.unsplash.com/photo-1560769629-975ec94e6a86?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwxfHxzdHlsaXNoJTIwcnVubmluZyUyMHNuZWFrZXIlMjBwcm9kdWN0JTIwcGhvdG9ncmFwaHl8ZW58MHx8fHwxNzk3NzA4NjgzfDA&ixlib=rb-4.1.0&q=85",
+      "category": "template_preview_apparel",
+      "description": "Pair of athletic shoes on display box with crisp advertising composition"
+    }
+  },
+  "motion": {
+    "default_transition": "transition-all duration-200 ease-out",
+    "spring_physics": { "stiffness": 300, "damping": 25 },
+    "hover_lift": "hover:-translate-y-1 hover:shadow-lg transition-transform duration-200",
+    "stagger_delay": 0.05
+  },
+  "accessibility": {
+    "min_contrast_ratio": "4.5:1 for all text tokens against respective surface backgrounds",
+    "focus_ring": "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7024D6] focus-visible:ring-offset-2",
+    "reduced_motion": "motion-reduce:transition-none motion-reduce:transform-none",
+    "interactive_targets": "min-h-[44px] min-w-[44px] touch-manipulation",
+    "test_attributes": "Every interactive and display element must carry a data-testid attribute in kebab-case"
+  },
+  "instructions_to_main_agent": [
+    "Configure index.css with @import '@fontsource-variable/plus-jakarta-sans' and @import '@fontsource-variable/inter'. Map --font-heading to Plus Jakarta Sans Variable and --font-sans to Inter Variable.",
+    "Implement the strict White & Violet color palette: Primary #7024D6, Secondary #A855F7, Background #FFFFFF, Secondary Background #F7F5FF, Text #111126, Secondary Text #64748B, Border #E5E7EB. Absolutely avoid black-and-gold styling and heavy dark gradients.",
+    "Build the 6 studio tools prominently in dashboard & dedicated routes: 1. AI Product Photoshoot (with 15 visual style tiles & lighting controls), 2. AI Advertisement Studio (multi-aspect canvas formats), 3. AI Banner Generator (e-commerce sales ribbons), 4. AI Marketing Copywriter (structured hooks/SEO), 5. Custom Campaign Builder (quantity & asset mix calculator), 6. Full Product Campaign 9-Step Wizard.",
+    "Include an interactive Before/After comparison slider on the landing page hero and examples page using the provided Unsplash image pairs.",
+    "Render honest AI provider badges (Groq / Cloudflare / Local) with distinct status pills on all generated job cards and analytics logs.",
+    "Provide seed data with high quality realistic products (Perfume, Vitamin C Serum, Carbon Running Shoes, Ceramic Watch, Espresso Bottle), campaigns, and gallery items. Do not invent fake testimonials or fake user counts per user constraints.",
+    "Ensure complete responsive support for desktop, tablet, and mobile devices with collapsible navigation and touch-friendly controls.",
+    "Add data-testid attributes to all buttons, tabs, inputs, sliders, style tiles, and action menus for automated testing."
+  ]
+}
