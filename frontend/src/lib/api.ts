@@ -16,6 +16,23 @@ export class ApiError extends Error {
   }
 }
 
+// Only repeat safe reads while the Render instance starts.
+export async function startupRead(path: string): Promise<Response> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      const res = await fetch(BASE + path, {
+        cache: "no-store", signal: AbortSignal.timeout(10000),
+      });
+      if (res.ok) return res;
+      if (![502, 503, 504].includes(res.status)) throw new ApiError(res.status, null);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+    }
+    if (attempt < 5) await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+  }
+  throw new Error("Velora is temporarily unavailable. Please try again in a minute.");
+}
+
 type JsonBody = unknown;
 
 // Cookie-session auth needs nothing here: the cookie rides same-origin fetches. Token sign-in
@@ -30,12 +47,16 @@ async function request<T>(method: string, path: string, body?: JsonBody, raw?: "
   const headers: Record<string, string> = {};
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
+  if (isForm && path === "/products") await startupRead("/health");
   const token = await getAuthToken?.();
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
+  }).catch((error: unknown) => {
+    if (isForm) throw new Error("Upload interrupted. Check your library before retrying.");
+    throw error;
   });
 
   // FastAPI reports request-validation failures as 422 with a {detail: [...]} body.

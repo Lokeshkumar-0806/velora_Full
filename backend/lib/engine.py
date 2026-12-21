@@ -51,11 +51,14 @@ def validate_image(data: bytes) -> Image.Image:
         raise ImageValidationError("Image is too small (minimum 64px)")
     if w > MAX_SIDE or h > MAX_SIDE or w * h > MAX_PIXELS:
         raise ImageValidationError("Image pixel dimensions are too large")
-    if os.getenv("VELORA_LOW_MEMORY") == "1":
-        img.draft("RGB", (1600, 1600))
-        img.thumbnail((1600, 1600))
-    img = ImageOps.exif_transpose(img)
-    img.load()
+    try:
+        if os.getenv("VELORA_LOW_MEMORY") == "1":
+            img.draft("RGB", (1600, 1600))
+            img.thumbnail((1600, 1600))
+        img = ImageOps.exif_transpose(img)
+        img.load()
+    except (OSError, ValueError, SyntaxError) as exc:
+        raise ImageValidationError("Cannot decode image. Export a fresh JPG, PNG or WebP.") from exc
     return img
 
 
@@ -87,8 +90,17 @@ def _compact_mask(img: Image.Image) -> Image.Image:
             options.enable_cpu_mem_arena = False
             options.enable_mem_pattern = False
             path = ROOT / "models_onnx" / "models" / "silueta" / "silueta.onnx"
-            _session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
-        x = np.asarray(img.convert("RGB").resize((320, 320), Image.LANCZOS), dtype=np.float32)
+            # Prepare once outside the worker heap, then release the converter.
+            import subprocess
+            import sys
+            import tempfile
+            cv2.setNumThreads(1)
+            with tempfile.TemporaryDirectory() as tmp:
+                model = Path(tmp) / "silueta.onnx"
+                subprocess.run([sys.executable, str(ROOT / "lib" / "compact_model.py"),
+                                str(path), str(model)], check=True, timeout=60)
+                _session = ort.InferenceSession(str(model), options, providers=["CPUExecutionProvider"])
+        x = np.asarray(img.convert("RGB").resize((224, 224), Image.LANCZOS), dtype=np.float32)
         x /= max(float(x.max()), 1)
         x -= (0.485, 0.456, 0.406)
         x /= (0.229, 0.224, 0.225)
@@ -156,12 +168,16 @@ def remove_background(img: Image.Image) -> Image.Image:
         mask = mask.resize(rgba.size, Image.LANCZOS) if scale != 1.0 else mask
         raw_alpha = np.array(mask.convert("L"))
         # uniform studio backdrops: drop low-confidence pixels that match the backdrop colour
-        rgb = np.array(rgba.convert("RGB")).astype(np.int16)
+        rgb = np.asarray(rgba.convert("RGB"))
         border = np.concatenate([rgb[:4].reshape(-1, 3), rgb[-4:].reshape(-1, 3), rgb[:, :4].reshape(-1, 3), rgb[:, -4:].reshape(-1, 3)])
         if border.std(axis=0).max() < 14:
             bgc = np.median(border, axis=0)
-            dist = np.abs(rgb - bgc).max(axis=2)
-            raw_alpha = np.where((dist < 22) & (raw_alpha < 235), 0, raw_alpha).astype(np.uint8)
+            # Bound temporary float arrays even on large studio photos.
+            for y in range(0, len(rgb), 64):
+                dist = np.abs(rgb[y:y+64] - bgc).max(axis=2)
+                rows = raw_alpha[y:y+64]
+                rows[(dist < 22) & (rows < 235)] = 0
+        del rgb
         alpha = refine_mask(raw_alpha)
     if alpha.max() < 30:
         raise ImageValidationError("Could not detect a product in this image")

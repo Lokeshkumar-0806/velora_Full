@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+import os
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -15,6 +16,7 @@ from models.schemas import Me, MeUpdate, Ok, Product, ProductUpdate
 
 router = APIRouter()
 MAX_FILES = 6
+_ingest_slot = asyncio.Semaphore(1) if os.getenv("VELORA_LOW_MEMORY") == "1" else None
 
 
 @router.get("/me", response_model=Me)
@@ -42,7 +44,7 @@ async def get_file(file_id: str, e: int = Query(...), s: str = Query(...)):
 
 async def _ingest(member: dict, raw: bytes, filename: str) -> dict:
     try:
-        img = engine.validate_image(raw)
+        img = await asyncio.to_thread(engine.validate_image, raw)
     except engine.ImageValidationError as ex:
         raise HTTPException(status_code=422, detail=f"{filename}: {ex}")
     try:
@@ -77,9 +79,16 @@ async def upload_products(images: list[UploadFile] = File(...), member: dict = D
     if len(images) > MAX_FILES:
         raise HTTPException(status_code=422, detail=f"Upload at most {MAX_FILES} images at once")
     out = []
-    for f in images:
+    async def ingest_one(f: UploadFile):
         raw = await f.read(engine.MAX_UPLOAD_BYTES + 1)
-        out.append(product_out(await _ingest(member, raw, f.filename or "image")))
+        return product_out(await _ingest(member, raw, f.filename or "image"))
+
+    for f in images:
+        if _ingest_slot is None:
+            out.append(await ingest_one(f))
+        else:
+            async with _ingest_slot:
+                out.append(await ingest_one(f))
     await db.analytics_events.insert_one({"type": "product_upload", "user_id": member["user_id"], "count": len(out), "at": datetime.now(timezone.utc)})
     return out
 
@@ -141,7 +150,7 @@ async def delete_product(pid: str, member: dict = Depends(current_member)):
 async def upload_logo(image: UploadFile = File(...), member: dict = Depends(current_member)):
     raw = await image.read(engine.MAX_UPLOAD_BYTES + 1)
     try:
-        img = engine.validate_image(raw)
+        img = await asyncio.to_thread(engine.validate_image, raw)
     except engine.ImageValidationError as ex:
         raise HTTPException(status_code=422, detail=str(ex))
     img.thumbnail((800, 800))

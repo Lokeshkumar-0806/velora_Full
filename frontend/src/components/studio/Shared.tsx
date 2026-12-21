@@ -51,11 +51,13 @@ export function ProductPicker({ value, onChange }: { value: string | null; onCha
   const [drag, setDrag] = useState(false);
   const upload = useUploadProducts((p) => p[0] && onChange(p[0]));
   const send = (list: FileList | null) => {
-    if (!list?.length) return;
+    if (!list?.length || upload.isPending) return;
     const files = Array.from(list).filter((f) => /image\/(jpeg|png|webp)/.test(f.type));
     const big = files.find((f) => f.size > 10 * 1024 * 1024);
     if (big) return alert(`${big.name} is larger than 10 MB`);
-    if (files.length) upload.mutate(files.slice(0, 6));
+    if (files.length !== list.length) return alert("Choose JPG, PNG or WebP images.");
+    if (files.length > 6) return alert("Choose up to 6 photos at once.");
+    upload.mutate(files);
   };
   return (
     <div className="space-y-4">
@@ -64,9 +66,9 @@ export function ProductPicker({ value, onChange }: { value: string | null; onCha
         className={cn("flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E5E7EB] bg-white px-6 py-8 text-center transition-colors hover:border-[#7024D6]/50", drag && "border-[#7024D6] bg-[#F7F5FF]")}
         data-testid="product-dropzone">
         {upload.isPending ? <Loader2 className="h-7 w-7 animate-spin text-[#7024D6]" /> : <ImagePlus className="h-7 w-7 text-[#7024D6]" />}
-        <p className="mt-2 text-sm font-semibold">{upload.isPending ? "Removing background…" : "Drop product photos or click to upload"}</p>
+        <p className="mt-2 text-sm font-semibold">{upload.isPending ? "Connecting and processing photos…" : "Drop product photos or click to upload"}</p>
         <p className="text-xs text-[#64748B]">JPG, PNG (transparent supported) or WebP · up to 10 MB · up to 6 at once</p>
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { send(e.target.files); e.target.value = ""; }} data-testid="product-file-input" />
+        <input ref={input} disabled={upload.isPending} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { send(e.target.files); e.target.value = ""; }} data-testid="product-file-input" />
       </div>
       {!!products?.length && (
         <div>

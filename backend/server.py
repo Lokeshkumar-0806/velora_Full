@@ -45,7 +45,7 @@ api_router.include_router(studio.router)
 @api_router.get("/health")
 async def health():
     await asyncio.wait_for(db.command("ping"), timeout=5)
-    return {"status": "ok"}
+    return {"status": "ok", "revision": os.getenv("RENDER_GIT_COMMIT", "")[:12]}
 
 
 app.add_middleware(
