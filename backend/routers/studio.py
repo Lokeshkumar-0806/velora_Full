@@ -336,10 +336,21 @@ async def _run_campaign(member: dict, cid: str):
     assets, err, bg = [], None, None
     params_base = engine.build_params(c.get("style", "white-studio"), {"background_color": theme.get("background_color")} if theme.get("background_color") else {}, theme.get("prompt"))
     done = 0
-    for idx, (key, kind, fmt, label) in enumerate(plan):
+    variants = {}
+    for key, kind, fmt, label in plan:
         params = dict(params_base)
-        if kind == "photo":
-            params["position"] = ["center", "left", "right"][sum(1 for a in assets if a["kind"] == "photo") % 3]
+        # Stories and WhatsApp share a canvas. Vary their framing together.
+        group = (kind, engine.FORMATS[fmt])
+        variant = variants.get(group, 0)
+        variants[group] = variant + 1
+        if variant:
+            side = (-1, 1, 0)[(variant - 1) % 3]
+            if kind == "photo":
+                params["position"] = {-1: "left", 1: "right", 0: "center"}[side]
+            else:
+                params["offset_x"] = side * (4 if kind == "banner" else 6)
+            if variant >= 3:
+                params["offset_y"] = -min(12, 6 * (variant // 3))
         try:
             # visual consistency: one AI background, reused across every format
             a = await studio.create_asset(member, product, kind=kind, fmt=fmt, size=engine.FORMATS[fmt], params=params, texts={} if kind == "photo" else texts,

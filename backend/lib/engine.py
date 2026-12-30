@@ -149,6 +149,37 @@ def refine_mask(alpha: np.ndarray) -> np.ndarray:
     return cv2.GaussianBlur(soft, (3, 3), 0)
 
 
+def _restore_details(gray, alpha, background):
+    """Recover connected high-contrast details on plain light studio backdrops."""
+    bright = cv2.threshold(gray, background + 7, 255, cv2.THRESH_BINARY)[1]
+    dark = cv2.threshold(gray, background - 55, 255, cv2.THRESH_BINARY_INV)[1]
+    detail = cv2.bitwise_or(bright, dark)
+    # On light grey backdrops a pale strap can have two clear edges but
+    # very little interior contrast. Include compact, fully enclosed regions.
+    if background < 240:
+        edges = cv2.Canny(gray, 16, 32)
+        edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE,
+                                 cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+        contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        enclosed = np.zeros_like(gray)
+        for contour in contours:
+            if 0.01 * gray.size < cv2.contourArea(contour) < 0.15 * gray.size:
+                cv2.drawContours(enclosed, [contour], -1, 255, -1)
+        solid = cv2.morphologyEx(enclosed, cv2.MORPH_OPEN,
+                                 cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
+        detail = cv2.bitwise_or(detail, solid)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    joined = cv2.morphologyEx(cv2.bitwise_or(detail, cv2.threshold(alpha, 180, 255, cv2.THRESH_BINARY)[1]), cv2.MORPH_CLOSE, kernel)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(joined)
+    overlap = np.bincount(labels[alpha > 180], minlength=n)
+    keep = overlap > stats[:, cv2.CC_STAT_AREA] * 0.15
+    keep[0] = False
+    joined[~keep[labels]] = 0
+    if cv2.countNonZero(joined) > 1.5 * cv2.countNonZero(alpha):
+        return alpha
+    return cv2.max(alpha, cv2.GaussianBlur(joined, (3, 3), 0))
+
+
 def remove_background(img: Image.Image) -> Image.Image:
     """Return a tightly-cropped RGBA cutout. Transparent PNG uploads keep their own alpha."""
     rgba = img.convert("RGBA")
@@ -179,6 +210,9 @@ def remove_background(img: Image.Image) -> Image.Image:
                 rows[(dist < 22) & (rows < 235)] = 0
         del rgb
         alpha = refine_mask(raw_alpha)
+        lo, mid, hi = np.percentile(border, [10, 50, 90], axis=0)
+        if alpha.size <= 4000000 and mid.min() >= 195 and np.ptp(mid) <= 6 and (hi - lo).max() <= 10:
+            alpha = _restore_details(np.asarray(rgba.convert("L")), alpha, int(mid.mean()))
     if alpha.max() < 30:
         raise ImageValidationError("Could not detect a product in this image")
     out = rgba.copy()
@@ -310,7 +344,9 @@ def interpret_prompt(text: str | None) -> dict:
     for pos in ("left", "right", "center"):
         if re.search(rf"\b(product|place|placed|position)\w*\s+(on\s+|to\s+|at\s+)?(the\s+)?{pos}\b", t):
             out["position"] = pos
-    if re.search(r"\b(blur|bokeh|depth of field)\b", t):
+    if re.search(r"\b(?:no|without|avoid)\s+(?:any\s+)?(?:background\s+)?(?:blur|blurring|bokeh|depth of field)\b", t):
+        out["blur"] = 0
+    elif re.search(r"\b(blur|bokeh|depth of field)\b", t):
         out["blur"] = 6
     if re.search(r"\b(close[- ]?up|large|big|hero)\b", t):
         out["product_size"] = 72
@@ -490,8 +526,10 @@ def compose_scene(cutout: Image.Image, params: dict, size: tuple[int, int], bg_i
     if params.get("float"):
         base_y -= h * 0.04
     x, y = int(cx - pw / 2), int(base_y - ph)
-    x = max(-pw // 4, min(w - pw * 3 // 4, x))
-    y = max(int(h * 0.02), y)
+    # Keep the entire product inside its allocated area even at extreme offsets.
+    margin = min(int(min(w, h) * 0.02), int(rw - pw) // 2, int(rh - ph) // 2)
+    x = max(int(bx0 * w) + margin, min(int(bx1 * w) - margin - pw, x))
+    y = max(int(by0 * h) + margin, min(int(by1 * h) - margin - ph, y))
     bl, br, _ = product_base(prod)
 
     shadow_k = float(params.get("shadow", 0.5))
