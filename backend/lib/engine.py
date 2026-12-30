@@ -1,4 +1,4 @@
-"""Velora local rendering engine (Path A): validation, cutout, scene composition, ad typography."""
+"""Piqpromo local rendering engine (Path A): validation, cutout, scene composition, ad typography."""
 from __future__ import annotations
 
 import io

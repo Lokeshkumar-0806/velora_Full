@@ -1,10 +1,10 @@
-# Velora beta
+# Piqpromo beta
 
 React and Vite frontend, FastAPI backend, Firebase Google sign-in and MongoDB Atlas. The repository includes the Silueta ONNX model, fonts, gallery images and brand assets. Each account gets 30 lifetime image credits. Copywriting is free to users. Provider billing depends on your accounts.
 
 ## Run on an Intel Mac
 
-Use Python 3.13, Node.js 22.12 or newer, npm and two Terminal windows in the project root. Stop any older Velora servers on ports 8001 and 3001 before starting another copy.
+Use Python 3.13, Node.js 22.12 or newer, npm and two Terminal windows in the project root. Stop any older Piqpromo servers on ports 8001 and 3001 before starting another copy.
 
 ### 1. Set up the backend
 
@@ -43,7 +43,7 @@ npm ci
 DISABLE_VISUAL_EDITS=true DISABLE_EMERGENT_OVERLAY=true npm run dev -- --host 127.0.0.1 --port 3001 --strictPort
 ```
 
-Open [Velora](http://localhost:3001/sign-in), sign in with Google and check the dashboard. The Vite proxy sends /api requests to port 8001. Stop each process with Control+C.
+Open [Piqpromo](http://localhost:3001/sign-in), sign in with Google and check the dashboard. The Vite proxy sends /api requests to port 8001. Stop each process with Control+C.
 
 ## Checks
 

@@ -69,7 +69,7 @@ export function SignIn() {
     finally { setBusy(false); }
   }
   return <section className="w-full max-w-sm rounded-2xl border bg-white p-8 shadow-sm">
-    <h1 className="text-2xl font-bold">Sign in to Velora</h1>
+    <h1 className="text-2xl font-bold">Sign in to Piqpromo</h1>
     <p className="my-4 text-sm text-slate-600">{loading ? "Checking sign-in…" : auth ? "Use your Google account to sign in or create an account." : "Firebase sign-in is unavailable. Check your project settings and refresh."}</p>
     <button disabled={!auth || busy} onClick={login} className="w-full rounded-xl bg-[#7024D6] p-3 font-semibold text-white disabled:opacity-50">{busy ? "Signing in…" : "Continue with Google"}</button>
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}

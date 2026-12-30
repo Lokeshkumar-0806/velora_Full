@@ -132,7 +132,7 @@
 @layer base {
   h1, h2, h3, h4 { font-family: var(--font-heading); letter-spacing: -0.02em; }
 }
-@keyframes velora-shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
-.skeleton { background: linear-gradient(90deg, #F7F5FF 0%, #EDE7FF 50%, #F7F5FF 100%); background-size: 800px 100%; animation: velora-shimmer 1.4s linear infinite; }
-@keyframes velora-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-.float-slow { animation: velora-float 6s ease-in-out infinite; }
+@keyframes piqpromo-shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton { background: linear-gradient(90deg, #F7F5FF 0%, #EDE7FF 50%, #F7F5FF 100%); background-size: 800px 100%; animation: piqpromo-shimmer 1.4s linear infinite; }
+@keyframes piqpromo-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.float-slow { animation: piqpromo-float 6s ease-in-out infinite; }

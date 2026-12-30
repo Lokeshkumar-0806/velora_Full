@@ -180,7 +180,7 @@ export function FeedbackCard({ campaignId }: { campaignId: string }) {
   const [problems, setProblems] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
   const send = useMutation({ mutationFn: () => apiPost<Ok>("/feedback", { campaign_id: campaignId, rating, problems }), onSuccess: () => { setSent(true); toast.success("Thanks for the feedback!"); }, onError: (e) => toast.error(errorMessage(e)) });
-  if (sent) return <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 text-sm" data-testid="feedback-thanks">Thank you — your rating helps us improve Velora.</div>;
+  if (sent) return <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 text-sm" data-testid="feedback-thanks">Thank you — your rating helps us improve Piqpromo.</div>;
   return (
     <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5" data-testid="feedback-card">
       <p className="font-heading font-semibold">How did this generation turn out?</p>

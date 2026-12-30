@@ -60,7 +60,7 @@ export default function AdStudio({ kind }: { kind: "ad" | "banner" }) {
             </div>
           </Panel>
           <Panel title="Text, prices & brand" step={3}>
-            <p className="mb-3 text-xs text-[#64748B]">Velora never invents prices, discounts or claims — only what you type here is printed. Empty headline/tagline are written for you.</p>
+            <p className="mb-3 text-xs text-[#64748B]">Piqpromo never invents prices, discounts or claims — only what you type here is printed. Empty headline/tagline are written for you.</p>
             <AdTextFields value={texts} onChange={setTexts} />
             <div className="mt-4 flex items-center gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm font-medium hover:bg-[#F7F5FF]" data-testid="ad-logo-upload">

@@ -30,7 +30,7 @@ export async function startupRead(path: string): Promise<Response> {
     }
     if (attempt < 5) await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
   }
-  throw new Error("Velora is temporarily unavailable. Please try again in a minute.");
+  throw new Error("Piqpromo is temporarily unavailable. Please try again in a minute.");
 }
 
 type JsonBody = unknown;

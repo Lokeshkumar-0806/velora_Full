@@ -13,7 +13,7 @@ export default function AiConsentBanner() {
     <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-[#A855F7]/25 bg-white p-4 sm:flex-row sm:items-center" data-testid="ai-consent-banner">
       <ShieldCheck className="h-6 w-6 shrink-0 text-[#7024D6]" />
       <p className="flex-1 text-sm text-[#64748B]">
-        <span className="font-semibold text-[#111126]">AI processing is off.</span> Velora currently uses only its local engine on our servers. Allow AI to send your product
+        <span className="font-semibold text-[#111126]">AI processing is off.</span> Piqpromo currently uses only its local engine on our servers. Allow AI to send your product
         photos and details to Groq (product analysis, copywriting) and Cloudflare Workers AI (backgrounds, edits). You can switch this off at any time.
       </p>
       <div className="flex gap-2">

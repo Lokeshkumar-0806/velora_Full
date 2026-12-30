@@ -1,4 +1,4 @@
-"""Velora engine and API tests."""
+"""Piqpromo engine and API tests."""
 import asyncio
 import io
 import os

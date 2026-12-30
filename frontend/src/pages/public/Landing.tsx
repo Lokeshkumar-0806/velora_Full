@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 
 export const FAQ = [
   ["What do I need to start?", "Just one product photo taken on your phone. JPG, PNG (including transparent PNG) or WebP up to 10 MB."],
-  ["Will Velora change my product or its label?", "No. Your original product pixels — packaging, logo, label and colours — are cut out and placed into the scene. AI edits are checked against the original and fall back to compositing when the product changes."],
-  ["Is it free?", "Velora is in free beta. Every new account receives 30 lifetime credits. One image costs 1 credit. Marketing copy is free."],
-  ["Which AI does Velora use?", "Groq for product understanding and copy, Cloudflare Workers AI for backgrounds and edits, and our own local rendering engine. Results indicate whether AI was used."],
-  ["Are my photos sent to third parties?", "Only if you switch on AI processing in your dashboard. Otherwise everything is rendered on Velora's own servers."],
+  ["Will Piqpromo change my product or its label?", "No. Your original product pixels — packaging, logo, label and colours — are cut out and placed into the scene. AI edits are checked against the original and fall back to compositing when the product changes."],
+  ["Is it free?", "Piqpromo is in free beta. Every new account receives 30 lifetime credits. One image costs 1 credit. Marketing copy is free."],
+  ["Which AI does Piqpromo use?", "Groq for product understanding and copy, Cloudflare Workers AI for backgrounds and edits, and our own local rendering engine. Results indicate whether AI was used."],
+  ["Are my photos sent to third parties?", "Only if you switch on AI processing in your dashboard. Otherwise everything is rendered on Piqpromo's own servers."],
   ["Can I write in Hindi?", "Yes — the copywriter supports English, Hindi and Hinglish, and ads can be generated in all three."],
 ] as const;
 
@@ -87,7 +87,7 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 className="text-4xl font-bold">How it works</h2>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[[Upload, "Upload one photo", "Velora removes the background locally and suggests product details you can edit."], [Wand2, "Choose a style & goal", "Pick a studio style, campaign objective, prices and the assets you need."], [Download, "Download your campaign", "Preview, tweak, regenerate any asset and download everything as a ZIP."]].map(([Icon, t, d], i) => {
+            {[[Upload, "Upload one photo", "Piqpromo removes the background locally and suggests product details you can edit."], [Wand2, "Choose a style & goal", "Pick a studio style, campaign objective, prices and the assets you need."], [Download, "Download your campaign", "Preview, tweak, regenerate any asset and download everything as a ZIP."]].map(([Icon, t, d], i) => {
               const I = Icon as typeof Upload;
               return <div key={String(t)} className="rounded-2xl bg-white p-6"><span className="text-sm font-bold text-[#A855F7]">0{i + 1}</span><I className="mt-3 h-6 w-6 text-[#7024D6]" /><h3 className="mt-3 text-lg font-bold">{String(t)}</h3><p className="mt-2 text-sm text-[#64748B]">{String(d)}</p></div>;
             })}

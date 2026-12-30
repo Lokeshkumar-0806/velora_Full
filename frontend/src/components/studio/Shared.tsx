@@ -14,7 +14,7 @@ export function BeforeAfter({ before, after, testid = "before-after", className 
   const [pos, setPos] = useState(50);
   return (
     <div className={cn("relative aspect-square select-none overflow-hidden rounded-3xl border border-[#E5E7EB] bg-white shadow-xl shadow-[#7024D6]/10", className)} data-testid={testid}>
-      <img src={after} alt="Velora result" className="absolute inset-0 h-full w-full object-cover" />
+      <img src={after} alt="Piqpromo result" className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
         <img src={before} alt="Original phone photo" className="h-full w-full object-cover" />
       </div>
@@ -23,7 +23,7 @@ export function BeforeAfter({ before, after, testid = "before-after", className 
         <div className="absolute top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[#7024D6] shadow-lg">⇆</div>
       </div>
       <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold">Original</span>
-      <span className="absolute right-3 top-3 rounded-full bg-[#7024D6] px-2.5 py-1 text-xs font-semibold text-white">Velora</span>
+      <span className="absolute right-3 top-3 rounded-full bg-[#7024D6] px-2.5 py-1 text-xs font-semibold text-white">Piqpromo</span>
       <input type="range" min={0} max={100} value={pos} onChange={(e) => setPos(Number(e.target.value))} aria-label="Compare before and after"
         className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0" data-testid={`${testid}-slider`} />
     </div>

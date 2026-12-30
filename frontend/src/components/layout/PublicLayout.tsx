@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 export function Logo({ className }: { className?: string }) {
   return (
     <Link to="/" className={cn("flex items-center gap-2 font-heading text-xl font-extrabold tracking-tight text-[#111126]", className)} data-testid="nav-logo">
-      <img src="/velora-logo.png" alt="Velora" width="144" height="41" className="h-auto w-28 sm:w-36" />
+      <img src="/piqpromo.svg" alt="" width="32" height="32" />
+      <span>Piqpromo</span>
     </Link>
   );
 }
@@ -80,7 +81,7 @@ export default function PublicLayout() {
             <Link to="/terms" className="block text-[#64748B] hover:text-[#7024D6]" data-testid="footer-terms">Terms and conditions</Link>
           </div>
         </div>
-        <p className="border-t border-[#E5E7EB] py-5 text-center text-xs text-[#64748B]">© {new Date().getFullYear()} Velora · Free beta</p>
+        <p className="border-t border-[#E5E7EB] py-5 text-center text-xs text-[#64748B]">© {new Date().getFullYear()} Piqpromo · Free beta</p>
       </footer>
     </div>
   );

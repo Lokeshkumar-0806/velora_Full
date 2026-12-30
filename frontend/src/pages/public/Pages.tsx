@@ -100,7 +100,7 @@ export function Contact() {
   const [f, setF] = useState({ name: "", email: "", message: "" });
   const send = useMutation({ mutationFn: () => apiPost<Ok>("/contact", f), onSuccess: () => { toast.success("Message sent — we'll reply by email."); setF({ name: "", email: "", message: "" }); }, onError: (e) => toast.error(errorMessage(e)) });
   return (
-    <Wrap eyebrow="Contact" title="Talk to the Velora team" sub="Questions, feedback or partnership ideas — we read every message.">
+    <Wrap eyebrow="Contact" title="Talk to the Piqpromo team" sub="Questions, feedback or partnership ideas — we read every message.">
       <form className="max-w-xl space-y-4 rounded-2xl border border-[#E5E7EB] p-6" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
         {(["name", "email"] as const).map((k) => <div key={k}><Label className="capitalize">{k}</Label><Input className="mt-1" type={k === "email" ? "email" : "text"} required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} data-testid={`contact-${k}`} /></div>)}
         <div><Label>Message</Label><Textarea className="mt-1" rows={5} required minLength={5} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} data-testid="contact-message" /></div>
@@ -113,15 +113,15 @@ export function Contact() {
 const LEGAL: Record<string, [string, [string, string][]]> = {
   privacy: ["Privacy policy", [
     ["What we collect", "Your account email and name (via our sign-in provider), product photos you upload, product details, generated assets, feedback and usage events needed to run the service."],
-    ["How images are processed", "By default images are processed only on Velora's servers by our local engine. If you enable AI processing, product images and details are sent to Groq and Cloudflare Workers AI solely to generate your results."],
+    ["How images are processed", "By default images are processed only on Piqpromo's servers by our local engine. If you enable AI processing, product images and details are sent to Groq and Cloudflare Workers AI solely to generate your results."],
     ["Storage and access", "Your files are private to your account and served through signed, expiring links. Other customers cannot access them."],
     ["Your choices", "You can switch AI processing off, delete products, assets and projects at any time, or contact us to delete your account."],
   ]],
   terms: ["Terms and conditions", [
-    ["Beta service", "Velora is provided as a free beta without guarantees of availability. Features and credit amounts may change."],
+    ["Beta service", "Piqpromo is provided as a free beta without guarantees of availability. Features and credit amounts may change."],
     ["Your content", "You keep all rights to your photos and generated assets. Only upload images you own or are authorised to use."],
-    ["Accuracy", "You are responsible for prices, discounts and claims shown in your advertisements. Velora only prints the information you provide."],
-    ["Acceptable use", "Do not use Velora for unlawful, misleading or infringing content, or attempt to abuse rate limits or other customers' data."],
+    ["Accuracy", "You are responsible for prices, discounts and claims shown in your advertisements. Piqpromo only prints the information you provide."],
+    ["Acceptable use", "Do not use Piqpromo for unlawful, misleading or infringing content, or attempt to abuse rate limits or other customers' data."],
   ]],
 };
 
@@ -129,7 +129,7 @@ export function Legal() {
   const { kind = "privacy" } = useParams();
   const [title, sections] = LEGAL[kind] || LEGAL.privacy;
   return (
-    <Wrap eyebrow="Legal" title={title} sub="Last updated for the Velora free beta.">
+    <Wrap eyebrow="Legal" title={title} sub="Last updated for the Piqpromo free beta.">
       <div className="max-w-3xl space-y-6">{sections.map(([h, p]) => <section key={h}><h2 className="text-xl font-bold">{h}</h2><p className="mt-2 text-[#64748B]">{p}</p></section>)}</div>
     </Wrap>
   );

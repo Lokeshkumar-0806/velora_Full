@@ -52,7 +52,7 @@ async def render_image(user: dict, product: dict, *, kind: str, fmt: str, size: 
     consent = bool(user.get("ai_consent"))
     uid = user["user_id"]
     seed = seed if seed is not None else random.randint(1, 2**31 - 1)
-    report = {"mode": mode, "requested": mode, "provider": "local", "model": "velora-local-engine", "ai_used": False, "notes": [], "calls": []}
+    report = {"mode": mode, "requested": mode, "provider": "local", "model": "piqpromo-local-engine", "ai_used": False, "notes": [], "calls": []}
     bg_img = None
     if bg_file_id:
         bg_img = await load_image(bg_file_id)

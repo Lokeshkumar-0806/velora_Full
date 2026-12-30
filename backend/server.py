@@ -29,13 +29,13 @@ async def lifespan(app: FastAPI):
     client.close()
 
 
-app = FastAPI(lifespan=lifespan, title="Velora API")
+app = FastAPI(lifespan=lifespan, title="Piqpromo API")
 api_router = APIRouter(prefix="/api")
 
 
 @api_router.get("/")
 async def root():
-    return {"message": "Velora API", "status": "ok"}
+    return {"message": "Piqpromo API", "status": "ok"}
 
 
 api_router.include_router(core.router)

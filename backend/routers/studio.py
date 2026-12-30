@@ -566,4 +566,4 @@ async def download_asset(aid: str, format: str = Query("png", pattern="^(png|jpe
     from PIL import Image
     data, mime = engine.encode(Image.open(io.BytesIO(got[0])).convert("RGB" if format == "jpeg" else "RGBA"), format)
     ext = "jpg" if format == "jpeg" else format
-    return Response(data, media_type=mime, headers={"Content-Disposition": f'attachment; filename="velora-{a["kind"]}-{aid[:8]}.{ext}"'})
+    return Response(data, media_type=mime, headers={"Content-Disposition": f'attachment; filename="piqpromo-{a["kind"]}-{aid[:8]}.{ext}"'})
