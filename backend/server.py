@@ -51,7 +51,7 @@ async def health():
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=[url.strip().rstrip("/") for url in os.getenv("CORS_ORIGINS", "http://localhost:3001").split(",")],
+    allow_origins=["https://piqpromo.in"] + [url.strip().rstrip("/") for url in os.getenv("CORS_ORIGINS", "http://localhost:3001").split(",")],
     allow_methods=["*"],
     allow_headers=["*"],
 )
