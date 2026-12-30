@@ -66,6 +66,7 @@ async def _ingest(member: dict, raw: bytes, filename: str) -> dict:
            "colors": analysis.get("colors") or [], "hex_colors": colors, "packaging": analysis.get("packaging") or "",
            "material": analysis.get("material") or "", "suggested_styles": [s for s in analysis.get("suggested_styles", []) if s in engine.STYLES][:3] or ["white-studio", "clean-minimal", "modern-luxury"],
            "original_price": None, "selling_price": None, "benefits": [], "original_file_id": original_id, "cutout_file_id": cutout_id,
+           "cutout_box": cutout.info.get("cutout_box") if orig.size == img.size else None,
            "analysis_provider": meta["provider"], "analysis_meta": meta, "transparent_upload": engine.has_real_alpha(img),
            "width": img.width, "height": img.height, "created_at": datetime.now(timezone.utc)}
     await db.products.insert_one(doc)

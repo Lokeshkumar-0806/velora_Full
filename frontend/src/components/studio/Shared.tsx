@@ -1,3 +1,4 @@
+import { CutoutEditor } from "./CutoutEditor";
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, Check, Sparkles, Cpu, Cloud } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +48,7 @@ export function ProviderBadge({ report }: { report?: ProviderReport }) {
 
 export function ProductPicker({ value, onChange }: { value: string | null; onChange: (p: Product) => void }) {
   const { data: products } = useProducts();
+  const selected = products?.find(p => p.id === value);
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const upload = useUploadProducts((p) => p[0] && onChange(p[0]));
@@ -61,6 +63,7 @@ export function ProductPicker({ value, onChange }: { value: string | null; onCha
   };
   return (
     <div className="space-y-4">
+      {selected && <CutoutEditor key={selected.id} product={selected} onChange={onChange} />}
       <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); send(e.dataTransfer.files); }} onClick={() => input.current?.click()}
         className={cn("flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E5E7EB] bg-white px-6 py-8 text-center transition-colors hover:border-[#7024D6]/50", drag && "border-[#7024D6] bg-[#F7F5FF]")}

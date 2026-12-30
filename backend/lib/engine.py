@@ -129,11 +129,11 @@ def has_real_alpha(img: Image.Image) -> bool:
 
 def refine_mask(alpha: np.ndarray) -> np.ndarray:
     """Foreground mask refinement: denoise, keep the main components, fill holes, feather edges."""
-    _, binm = cv2.threshold(alpha, 40, 255, cv2.THRESH_BINARY)
+    _, binm = cv2.threshold(alpha, 100, 255, cv2.THRESH_BINARY)
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     binm = cv2.morphologyEx(binm, cv2.MORPH_OPEN, k)
     # strip thin protrusions (drips, table reflections) relative to the image size
-    ks = max(5, int(min(alpha.shape) * 0.018)) | 1
+    ks = max(5, int(min(alpha.shape) * 0.006)) | 1
     binm = cv2.morphologyEx(binm, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ks, ks)))
     binm = cv2.morphologyEx(binm, cv2.MORPH_CLOSE, k, iterations=2)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(binm)
@@ -194,6 +194,46 @@ def _restore_details(gray, alpha, background, rgb=None):
     return cv2.max(alpha, cv2.GaussianBlur(joined, (3, 3), 0))
 
 
+def _refine_openings(img, alpha):
+    """Find enclosed backdrop islands; never let a colour split sever a handle."""
+    scale = min(1., 448 / max(img.size))
+    size = tuple(max(1, round(s * scale)) for s in img.size)
+    small = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA)
+    if min(size) < 32 or np.count_nonzero(small < 10) < 100 or np.count_nonzero(small > 170) < 100:
+        return alpha
+    rgb = np.asarray(img.resize(size, Image.BILINEAR).convert("RGB"))
+    labels = np.where(small < 10, 0, np.where(small < 150, 2, 3)).astype(np.uint8)
+    try:
+        cv2.grabCut(rgb, labels, None, None, None, 2, cv2.GC_INIT_WITH_MASK)
+    except cv2.error:
+        return alpha
+    fg = (labels & 1) * 255
+    # Close only tiny breaks for detecting enclosed regions.
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    closed = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, k)
+    n, parts, stats, _ = cv2.connectedComponentsWithStats(255 - closed)
+    remove = np.zeros(n, dtype=bool)
+    area = cv2.countNonZero(fg)
+    for i, (x, y, w, h, count) in enumerate(stats[1:], 1):
+        if x and y and x + w < size[0] and y + h < size[1] and .018 * area < count < .65 * area:
+            remove[i] = True
+    holes = remove[parts].astype(np.uint8) * 255
+    # Skip enclosed graphics with no colour in common with the outer backdrop.
+    if cv2.countNonZero(holes):
+        quant = (rgb.astype(np.int32) // 24) @ np.array([121, 11, 1], dtype=np.int32)
+        hist = np.bincount(quant[small < 10], minlength=1331)
+        matched = (hist[quant] >= 5) & (holes > 0)
+        support = np.bincount(parts[matched], minlength=n)
+        remove &= support >= stats[:, cv2.CC_STAT_AREA] * .5
+        holes = remove[parts].astype(np.uint8) * 255
+    clean = cv2.min(alpha, 255 - cv2.resize(holes, img.size))
+    if cv2.countNonZero(clean) < .65 * cv2.countNonZero(alpha):
+        return alpha
+    # Reinstate confident thin details lost in morphological opening.
+    detail = cv2.bitwise_and(fg, cv2.threshold(small, 70, 255, cv2.THRESH_BINARY)[1])
+    return cv2.max(clean, cv2.resize(detail, img.size))
+
+
 def remove_background(img: Image.Image) -> Image.Image:
     """Return a tightly-cropped RGBA cutout. Transparent PNG uploads keep their own alpha."""
     rgba = img.convert("RGBA")
@@ -223,7 +263,7 @@ def remove_background(img: Image.Image) -> Image.Image:
                 rows = raw_alpha[y:y+64]
                 rows[(dist < 22) & (rows < 235)] = 0
         del rgb
-        alpha = refine_mask(raw_alpha)
+        alpha = _refine_openings(rgba, refine_mask(raw_alpha))
         lo, mid, hi = np.percentile(border, [10, 50, 90], axis=0)
         if alpha.size <= 4000000 and mid.min() >= 195 and np.ptp(mid) <= 6 and (hi - lo).max() <= 14:
             alpha = _restore_details(np.asarray(rgba.convert("L")), alpha, int(mid.mean()), np.asarray(rgba))
@@ -234,6 +274,7 @@ def remove_background(img: Image.Image) -> Image.Image:
     bbox = Image.fromarray(alpha).point(lambda v: 255 if v > 20 else 0).getbbox()
     if bbox:
         out = out.crop(bbox)
+        out.info["cutout_box"] = bbox
     return out
 
 

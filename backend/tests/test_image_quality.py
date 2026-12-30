@@ -75,3 +75,31 @@ class ProductQuality(unittest.TestCase):
         result = engine._restore_details(gray, alpha, 250, rgb)
         self.assertEqual(result[82, 140], 255)
         self.assertEqual(result[12, 140], 0)
+
+    def test_handle_hole_and_contrasting_label(self):
+        from PIL import ImageDraw
+        image = Image.new("RGB", (300, 300), "#181818")
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((40, 30, 260, 260), fill="red")
+        draw.rectangle((85, 55, 215, 115), fill="#181818")
+        draw.rectangle((80, 155, 220, 220), fill="white")
+        mask = np.zeros((300, 300), np.uint8)
+        mask[30:261, 40:261] = 255
+        mask[55:116, 85:216] = 130
+        result = engine._refine_openings(image, mask)
+        self.assertEqual(result[80, 150], 0)
+        self.assertEqual(result[190, 150], 255)
+        self.assertEqual(result[45, 150], 255)
+
+    def test_editor_crop_alignment(self):
+        image = Image.new("RGBA", (128, 128))
+        image.paste((255, 0, 0, 255), (20, 30, 115, 98))
+        cutout = engine.remove_background(image)
+        self.assertEqual(cutout.info["cutout_box"], (20, 30, 115, 98))
+        self.assertEqual(cutout.tobytes(), image.crop(cutout.info["cutout_box"]).tobytes())
+
+    def test_refinement_handles_uniform_mask(self):
+        im = Image.new("RGB", (64, 128), "white")
+        for value in (0, 255):
+            mask = np.full((128, 64), value, np.uint8)
+            np.testing.assert_array_equal(engine._refine_openings(im, mask), mask)

@@ -57,6 +57,7 @@ class Product(Loose):
     suggested_styles: list[str] = []
     original_url: str = ""
     cutout_url: str = ""
+    cutout_box: Optional[list[int]] = None
     analysis_provider: str = "local"
     created_at: datetime
 

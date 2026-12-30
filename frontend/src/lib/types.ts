@@ -38,6 +38,7 @@ export interface Product {
   suggested_styles: string[];
   original_url: string;
   cutout_url: string;
+  cutout_box?: [number, number, number, number] | null;
   analysis_provider: string;
   created_at: string;
 }
