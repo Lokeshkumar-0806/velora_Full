@@ -78,6 +78,16 @@ def _rembg_session():
 _mask_lock = threading.Lock()
 
 
+def _mask_input(img: Image.Image) -> Image.Image:
+    """Expand compressed dark tones for segmentation only, never for the output RGB."""
+    rgb = img.convert("RGB")
+    sample = np.asarray(rgb.convert("L").resize((128, 128)))
+    low, high = np.percentile(sample, [1, 99])
+    if sample.mean() < 65 and 25 <= high - low < 120:
+        return ImageOps.autocontrast(rgb, cutoff=1)
+    return rgb
+
+
 def _compact_mask(img: Image.Image) -> Image.Image:
     """Run the bundled Silueta network without importing the full matting stack."""
     import onnxruntime as ort
@@ -100,7 +110,7 @@ def _compact_mask(img: Image.Image) -> Image.Image:
                 subprocess.run([sys.executable, str(ROOT / "lib" / "compact_model.py"),
                                 str(path), str(model)], check=True, timeout=60)
                 _session = ort.InferenceSession(str(model), options, providers=["CPUExecutionProvider"])
-        x = np.asarray(img.convert("RGB").resize((224, 224), Image.LANCZOS), dtype=np.float32)
+        x = np.asarray(_mask_input(img).resize((224, 224), Image.LANCZOS), dtype=np.float32)
         x /= max(float(x.max()), 1)
         x -= (0.485, 0.456, 0.406)
         x /= (0.229, 0.224, 0.225)
@@ -149,11 +159,15 @@ def refine_mask(alpha: np.ndarray) -> np.ndarray:
     return cv2.GaussianBlur(soft, (3, 3), 0)
 
 
-def _restore_details(gray, alpha, background):
+def _restore_details(gray, alpha, background, rgb=None):
     """Recover connected high-contrast details on plain light studio backdrops."""
     bright = cv2.threshold(gray, background + 7, 255, cv2.THRESH_BINARY)[1]
     dark = cv2.threshold(gray, background - 55, 255, cv2.THRESH_BINARY_INV)[1]
     detail = cv2.bitwise_or(bright, dark)
+    if rgb is not None and background >= 240:
+        # Thin coloured frames may be nearly as bright as a white backdrop.
+        saturation = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)[:, :, 1]
+        detail[saturation > 24] = 255
     # On light grey backdrops a pale strap can have two clear edges but
     # very little interior contrast. Include compact, fully enclosed regions.
     if background < 240:
@@ -211,8 +225,8 @@ def remove_background(img: Image.Image) -> Image.Image:
         del rgb
         alpha = refine_mask(raw_alpha)
         lo, mid, hi = np.percentile(border, [10, 50, 90], axis=0)
-        if alpha.size <= 4000000 and mid.min() >= 195 and np.ptp(mid) <= 6 and (hi - lo).max() <= 10:
-            alpha = _restore_details(np.asarray(rgba.convert("L")), alpha, int(mid.mean()))
+        if alpha.size <= 4000000 and mid.min() >= 195 and np.ptp(mid) <= 6 and (hi - lo).max() <= 14:
+            alpha = _restore_details(np.asarray(rgba.convert("L")), alpha, int(mid.mean()), np.asarray(rgba))
     if alpha.max() < 30:
         raise ImageValidationError("Could not detect a product in this image")
     out = rgba.copy()

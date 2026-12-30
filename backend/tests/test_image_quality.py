@@ -53,3 +53,25 @@ class ProductQuality(unittest.TestCase):
         for raw in (b"", b"not an image", b"\xff\xd8\xff"):
             with self.assertRaises(engine.ImageValidationError):
                 engine.validate_image(raw)
+
+    def test_dark_mask_input_does_not_change_original(self):
+        dark = Image.fromarray(np.tile(np.arange(30, 95, dtype=np.uint8), (64, 1))).convert("RGBA")
+        original = dark.tobytes()
+        adjusted = engine._mask_input(dark)
+        self.assertEqual(adjusted.convert("L").getextrema(), (0, 255))
+        self.assertEqual(original, dark.tobytes())
+        for value in (20, 230):
+            flat = Image.new("RGB", (100, 100), (value,) * 3)
+            self.assertEqual(engine._mask_input(flat).tobytes(), flat.tobytes())
+
+    def test_pale_frame_on_white(self):
+        rgb = np.full((200, 300, 4), 250, np.uint8)
+        alpha = np.zeros((200, 300), np.uint8)
+        alpha[60:140, 40:125] = 255
+        alpha[60:140, 155:240] = 255
+        rgb[80:85, 120:160, :3] = (249, 215, 187)
+        rgb[10:15, 120:160, :3] = (249, 215, 187)
+        gray = np.full_like(alpha, 250)
+        result = engine._restore_details(gray, alpha, 250, rgb)
+        self.assertEqual(result[82, 140], 255)
+        self.assertEqual(result[12, 140], 0)
