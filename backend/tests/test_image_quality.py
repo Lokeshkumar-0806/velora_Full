@@ -1,10 +1,37 @@
 """Offline product integrity regression tests. Run from backend with unittest."""
+import os
 import unittest
+from importlib.util import find_spec
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
 
 from lib import engine
+
+
+@unittest.skipUnless(find_spec("onnx") and find_spec("onnxruntime"), "requires Render dependencies")
+class UploadCutouts(unittest.TestCase):
+    @patch.dict(os.environ, VELORA_LOW_MEMORY="1")
+    def mask(self, name):
+        photo = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "products" / name
+        image = engine.validate_image(photo.read_bytes())
+        cut = engine.remove_background(image)
+        alpha = Image.new("L", image.size)
+        alpha.paste(cut.getchannel("A"), cut.info["cutout_box"])
+        return np.asarray(alpha)
+
+    def test_glass_cap_against_tinted_backdrop(self):
+        alpha = self.mask("perfume.jpg")
+        self.assertGreater(alpha[250:290, 295:340].mean(), 160)  # left of clear cap
+        self.assertLess(alpha[250:290, 230:260].mean(), 10)  # adjacent backdrop
+
+    def test_watch_shadow_and_pale_straps(self):
+        alpha = self.mask("watch.jpg")
+        self.assertLess(alpha[344:357, 502:515].mean(), 50)  # shadow below case
+        self.assertGreater(alpha[470:481, 280:291].mean(), 205)
+        self.assertGreater(alpha[380:391, 628:639].mean(), 205)
 
 
 class ProductQuality(unittest.TestCase):

@@ -191,7 +191,24 @@ def _restore_details(gray, alpha, background, rgb=None):
     joined[~keep[labels]] = 0
     if cv2.countNonZero(joined) > 1.5 * cv2.countNonZero(alpha):
         return alpha
-    return cv2.max(alpha, cv2.GaussianBlur(joined, (3, 3), 0))
+    restored = cv2.max(alpha, cv2.GaussianBlur(joined, (3, 3), 0))
+    if background < 240 and rgb is not None:
+        # Cast shadows on grey sweeps can be joined to a pale product.
+        # Only trim uncertain neutral tones reachable from outside its edges.
+        shadow = cv2.inRange(gray, background - 124, background - 12)
+        shadow[(alpha >= 215) | (np.ptp(rgb[:, :, :3], axis=2) >= 13)] = 0
+        boundary = cv2.morphologyEx(cv2.Canny(gray, 22, 65), cv2.MORPH_CLOSE,
+                                    cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+        shadow[restored < 10] = 255
+        shadow[boundary > 0] = 0
+        exterior = cv2.copyMakeBorder(shadow, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=255)
+        cv2.floodFill(exterior, None, (0, 0), 128)
+        keep = cv2.compare(exterior[1:-1, 1:-1], 128, cv2.CMP_NE)
+        # If an edge was broken, avoid removing a large part of the product.
+        trimmed = cv2.min(restored, cv2.GaussianBlur(keep, (3, 3), 0))
+        if cv2.countNonZero(trimmed) >= .85 * cv2.countNonZero(restored):
+            return trimmed
+    return restored
 
 
 def _refine_openings(img, alpha):
@@ -257,11 +274,14 @@ def remove_background(img: Image.Image) -> Image.Image:
         border = np.concatenate([rgb[:4].reshape(-1, 3), rgb[-4:].reshape(-1, 3), rgb[:, :4].reshape(-1, 3), rgb[:, -4:].reshape(-1, 3)])
         if border.std(axis=0).max() < 14:
             bgc = np.median(border, axis=0)
+            # Tinted light can show through glass. Keep confident parts of
+            # the silhouette even when their colour matches the backdrop.
+            cutoff = 180 if bgc.min() >= 128 and np.ptp(bgc) > 22 else 235
             # Bound temporary float arrays even on large studio photos.
             for y in range(0, len(rgb), 64):
                 dist = np.abs(rgb[y:y+64] - bgc).max(axis=2)
                 rows = raw_alpha[y:y+64]
-                rows[(dist < 22) & (rows < 235)] = 0
+                rows[(dist < 22) & (rows < cutoff)] = 0
         del rgb
         alpha = _refine_openings(rgba, refine_mask(raw_alpha))
         lo, mid, hi = np.percentile(border, [10, 50, 90], axis=0)
