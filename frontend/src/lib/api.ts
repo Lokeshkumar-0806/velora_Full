@@ -18,17 +18,23 @@ export class ApiError extends Error {
 
 // Only repeat safe reads while the Render instance starts.
 export async function startupRead(path: string): Promise<Response> {
-  for (let attempt = 0; attempt < 6; attempt++) {
+  // Fast gateway errors can exhaust six attempts before Render starts.
+  // Keep the previous worst-case budget (6 × 10 s + 15 s of backoff).
+  const deadline = performance.now() + 75_000;
+  for (let delay = 1000; ; delay = Math.min(delay + 1000, 5000)) {
+    const remaining = Math.ceil(deadline - performance.now());
+    if (remaining <= 0) break;
     try {
       const res = await fetch(BASE + path, {
-        cache: "no-store", signal: AbortSignal.timeout(10000),
+        cache: "no-store", signal: AbortSignal.timeout(Math.min(10_000, remaining)),
       });
       if (res.ok) return res;
       if (![502, 503, 504].includes(res.status)) throw new ApiError(res.status, null);
     } catch (error) {
       if (error instanceof ApiError) throw error;
     }
-    if (attempt < 5) await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+    if (performance.now() + delay >= deadline) break;
+    await new Promise(resolve => setTimeout(resolve, delay));
   }
   throw new Error("Piqpromo is temporarily unavailable. Please try again in a minute.");
 }
